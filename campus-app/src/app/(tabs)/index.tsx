@@ -1,22 +1,20 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
 import { categories, type Category } from '@/data/categories';
 
-function showCategory(category: Category) {
-  if (Platform.OS === 'web') {
-    window.alert(category.name);
-    return;
-  }
-  Alert.alert(category.name);
-}
-
 export default function HomeScreen() {
+  const router = useRouter();
   const [campus, setCampus] = useState('New Campus');
   const [searchQuery, setSearchQuery] = useState('');
   const trimmedQuery = searchQuery.trim();
+
+  function openCategory(category: Category) {
+    router.push({ pathname: '/category/[id]', params: { id: category.id } });
+  }
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -30,7 +28,7 @@ export default function HomeScreen() {
                   key={name}
                   accessibilityRole="radio"
                   accessibilityLabel={name}
-                  accessibilityState={{ checked: selected }}
+                  aria-checked={selected}
                   onPress={() => setCampus(name)}
                   style={[styles.campusOption, selected && styles.selectedOption]}>
                   <Text style={[styles.campusLabel, selected && styles.selectedLabel]}>{name}</Text>
@@ -75,7 +73,7 @@ export default function HomeScreen() {
           </Text>
           <View style={styles.grid}>
             {categories.map((category) => (
-              <CategoryCard key={category.id} category={category} onPress={showCategory} />
+              <CategoryCard key={category.id} category={category} onPress={openCategory} />
             ))}
           </View>
         </View>
