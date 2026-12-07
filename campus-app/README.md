@@ -20,4 +20,4 @@ Use Expo Go compatible with Expo SDK 58. On a phone, connect to the same Wi-Fi a
 - Tap the labeled search field and type `notebook`. The native input should display the text. A1 leaves the field uncontrolled.
 - On a small phone, keep the keyboard open and swipe upward on the page to read the “Shop by Category” introduction. If everything fits, increase the device font size to check scrolling.
 
-The Home screen is in [campus-app/src/app/index.tsx](campus-app/src/app/index.tsx). It uses a horizontal Flexbox row for the location, a vertical ScrollView for the page, and StyleSheet.create for layout and colors.
+The Home screen is in [src/app/index.tsx](src/app/index.tsx). It uses a horizontal Flexbox row for the location, a vertical ScrollView for the page, and StyleSheet.create for layout and colors.
