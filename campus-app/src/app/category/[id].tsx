@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { Alert, FlatList, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
@@ -23,18 +23,32 @@ export default function CategoryScreen() {
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {category?.name ?? 'Category not found'}
-        </Text>
-        {category ? (
-          categoryProducts.map((product) => (
-            <ProductCard key={product.id} product={product} onAdd={showCartAlert} />
-          ))
-        ) : (
+      {category ? (
+        <FlatList
+          data={categoryProducts}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <ProductCard product={item} onAdd={showCartAlert} />}
+          numColumns={2}
+          contentContainerStyle={styles.content}
+          columnWrapperStyle={styles.row}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={styles.heading}>{category.name}</Text>
+              <Text style={styles.description}>
+                {categoryProducts.length} {categoryProducts.length === 1 ? 'product' : 'products'}
+              </Text>
+            </View>
+          }
+          ListEmptyComponent={
+            <Text style={styles.description}>No products are listed in this category yet.</Text>
+          }
+        />
+      ) : (
+        <View style={styles.content}>
+          <Text accessibilityRole="header" style={styles.heading}>Category not found</Text>
           <Text style={styles.description}>Go back to Home to choose an available category.</Text>
-        )}
-      </ScrollView>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -56,6 +70,13 @@ const styles = StyleSheet.create({
     color: '#183E32',
     fontSize: 28,
     fontWeight: '700',
+  },
+  header: {
+    gap: 4,
+    paddingBottom: 6,
+  },
+  row: {
+    justifyContent: 'space-between',
   },
   description: {
     color: '#415247',

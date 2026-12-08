@@ -1,12 +1,10 @@
 # CampusStore
 
-CampusStore is a campus essentials browsing app. Home includes a campus selector, a live search preview, and four categories with bundled images. In Assignment 3, tapping a category opens its detail screen above the Home and Explore tabs.
-
-[View the Assignment 1 Home screenshot](docs/screenshots/assignment-1/image.png)
+CampusStore is an Expo and React Native app for browsing campus essentials. It includes four categories and eight sample products. Prices are in rupees, and the app bundles its photos with the catalog.
 
 ## Run the app
 
-From the repository root, run the following commands with Node.js 22.13 or a compatible newer release installed.
+From the repository root, run the following with Node.js 22.13 or a compatible newer release.
 
 ```sh
 cd campus-app
@@ -14,17 +12,88 @@ npm ci
 npm start
 ```
 
-Use Expo Go compatible with Expo SDK 58. On a phone, connect to the same Wi-Fi as the computer and scan the QR code. On Android, scan from Expo Go. On iPhone, use Camera. For an Android emulator, start the virtual device and press `a` in the Expo terminal.
+Use Expo Go compatible with Expo SDK 58. Connect the phone and computer to the same Wi-Fi and scan the QR code. For an Android emulator, start the virtual device and press `a` in the Expo terminal. Press `w` to run the web version and test a direct category URL.
 
-## Assignment 4 demo
+## Navigation flow
 
-Home and Explore open the same category detail screen. Assignment 4 adds eight products, with two per category. Each card shows a bundled photo, product name, pack size, rupee price, and ADD button.
+Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The search preview displays the trimmed query and keeps all four categories visible. Explore provides a directory of the same categories.
 
-- Open Home and check that the CampusStore name, tagline, and campus options are readable within the safe area. Tap Old Campus and then New Campus to verify that the highlight follows your selection.
-- Type `notebook` in the search field. Point out the “Searching for: notebook” preview and scroll down to show that all four categories are still visible.
-- Tap **Clear search**. The field empties and both the preview and clear button disappear. Entering only spaces shows the clear button and keeps the preview hidden.
-- Tap **Study Break Snacks**. Check that Masala Roasted Chana and Oat Cookies appear. Tap **ADD** on Oat Cookies and check that the alert names the cookies and says the cart is coming soon. Dismiss it and use Back to return to Home.
-- Switch to **Explore** and tap **Refill Bottles**. Check that the flask and sports bottle appear with their capacities and prices. Tap **ADD** on either to confirm the alert follows the product. Use Back to return to Explore.
-- To demonstrate an invalid link, press `w` in the Expo terminal and open `/category/999` on the same local web address. Check for the “Category” header and “Category not found” message. Use the app’s Back button to return to Home.
+Tapping a category in either tab opens `/category/[id]` in the root Stack. For example, `/category/snacks` opens Study Break Snacks. The screen finds the category by ID, filters its products, and displays the title and count above a two-column `FlatList`. Each ADD button passes its product to the alert callback. Back returns to the originating tab. A direct category link has Home as its Back destination.
 
-The [category screen](src/app/category/%5Bid%5D.tsx) finds the selected category and filters the [product array](src/data/products.ts) by its ID. It maps the results to [ProductCard](src/components/ProductCard.tsx) components inside a ScrollView. Each ADD button passes its product to the screen’s typed callback.
+## Project structure
+
+The assignment files are under `campus-app/`.
+
+```text
+assets/
+  categories/             Bundled category photos
+  products/               Bundled product photos
+docs/screenshots/         Milestone screenshots
+src/
+  app/
+    _layout.tsx           Root Stack
+    (tabs)/
+      _layout.tsx         Native tab navigator
+      index.tsx           Home
+      explore.tsx         Category directory
+    category/
+      [id].tsx            Product grid and category states
+  components/
+    CategoryCard.tsx
+    ProductCard.tsx
+  data/
+    categories.ts
+    products.ts
+```
+
+## TypeScript models
+
+```ts
+type Category = {
+  id: string;
+  name: string;
+  image: string;
+};
+
+type Product = {
+  id: string;
+  categoryId: string;
+  name: string;
+  price: number;
+  quantity: string;
+  image: string;
+};
+```
+
+`Product.categoryId` refers to `Category.id`. For example, Oat Cookies belongs to `snacks`. The card adds the ₹ symbol to the numeric price, displays the pack size from `quantity`, and looks up a bundled photo by its `image` filename. The list uses each product’s `id` as its key.
+
+## Demo and test scenarios
+
+| Action | Expected result |
+| --- | --- |
+| On Home, choose Old Campus and type `notebook`. Try spaces alone, then tap Clear search. | The campus selection changes. A nonblank query shows a trimmed preview. Spaces keep Clear search available. Clearing restores the placeholder. |
+| Open each category. | Lecture Stationery shows the notebook and pens. Study Break Snacks shows chana and cookies. Refill Bottles shows the flask and sports bottle. Hostel Room Essentials shows the lamp and organiser. Each header reads “2 products.” |
+| Open Study Break Snacks on a narrow phone and tap ADD on Oat Cookies. | The two cards share one row. Each shows its image, name, pack size, price, and ADD button. The alert names Oat Cookies and says “Cart is coming soon.” |
+| Open a category from Home, go Back, and repeat from Explore. | The detail screen opens above the tabs. Back returns to the tab used to open it. Home retains its campus selection and search text. |
+| Temporarily add the category below to the category array and open `/category/study-gear`. | The title is Study Gear, the count is “0 products,” and the list explains that no products are listed yet. |
+| Open `/category/999` directly. | The header is “Category.” The body shows “Category not found” and directions back to Home. |
+
+To reproduce the valid-empty screenshot, add this entry to `categories` in `src/data/categories.ts`. Leave the product array as it is and remove the entry after testing.
+
+```ts
+{ id: 'study-gear', name: 'Study Gear', image: 'lecture-notes.jpg' },
+```
+
+## Screenshots
+
+These A5 captures use the web app at a phone viewport. The empty-category capture uses the temporary Study Gear entry described above.
+
+| Home | Product grid |
+| --- | --- |
+| <img src="docs/screenshots/assignment-5/home.png" width="220" alt="CampusStore Home with its campus selector and search preview"> | <img src="docs/screenshots/assignment-5/product-grid.png" width="220" alt="Study Break Snacks showing two product cards in one row"> |
+
+| Valid category with zero products | Unknown category ID |
+| --- | --- |
+| <img src="docs/screenshots/assignment-5/empty-category.png" width="220" alt="Study Gear with zero products and the empty catalog message"> | <img src="docs/screenshots/assignment-5/invalid-category.png" width="220" alt="Category not found for route 999"> |
+
+Earlier screenshots are available for [A1](docs/screenshots/assignment-1/), [A2](docs/screenshots/assignment-2/), [A3](docs/screenshots/assignment-3/), and [A4](docs/screenshots/assignment-4/).

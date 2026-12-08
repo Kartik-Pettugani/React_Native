@@ -31,24 +31,21 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 12,
+    width: '48%',
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#D6DBCE',
     borderRadius: 12,
     backgroundColor: '#FFFEFA',
   },
   image: {
-    width: '32%',
-    maxWidth: 124,
+    width: '100%',
     height: 'auto',
     aspectRatio: 1,
-    borderRadius: 8,
   },
   details: {
     flex: 1,
+    padding: 10,
     gap: 4,
   },
   name: {
@@ -66,7 +63,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
-    marginTop: 6,
+    marginTop: 'auto',
+    paddingTop: 6,
   },
   price: {
     color: '#183E32',
