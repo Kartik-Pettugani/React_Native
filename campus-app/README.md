@@ -1,6 +1,32 @@
 # CampusStore
 
-CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Cart actions only change the shared in-memory cart.
+CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. On Home or a category screen, tap **View Cart** to see the total. The cart stays in memory for the current session.
+
+## Assignment 13 · Floating cart summary
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 13 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-13) · [Cart bar demo](docs/demos/assignment-13.mp4) · [Setup](#setup)
+
+[CartProvider](src/context/CartContext.tsx) derives both totals from the same cart rows with `reduce`. Each pack counts as one unit, even when several packs share one row. The provider multiplies the unit price in paise by the count, adds those amounts and converts the sum back to rupees. Keeping a separate state variable for the total would require updating it on every addition and removal, including when a row disappears.
+
+[FloatingCartBar](src/components/FloatingCartBar.tsx) sits below the scrollable content inside the safe area. It takes up space only while the cart contains items. **View Cart** opens the [summary route](src/app/cart.tsx). Back returns to the previous screen with the same selections. Editing individual rows on the cart screen is part of A14.
+
+### A13 acceptance results
+
+| Test | Observed result |
+| --- | --- |
+| Add two ₹50 notebooks and one ₹30 pen in an isolated test basket | Two rows, 3 items and ₹130.00. Decreasing the notebook once showed 2 items and ₹80.00. |
+| Remove the last unit of each product | The bar disappeared immediately on the category screen and stayed hidden on Home. |
+| Add Oat Cookies through Home, reopen Study Break Snacks through Explore and tap plus | The count rose from 1 to 2 and the amount from ₹35.00 to ₹70.00. Adding Masala Roasted Chana brought both screens to 3 items and ₹100.00. |
+| Open View Cart from both screens and go Back | Both visits to `/cart` showed 3 items and ₹100.00. Back preserved the basket. Adding a flask in Refill Bottles brought the total to 4 items and ₹449.00. |
+| Scroll to Peanut Chikki at 320 × 710 and 390 × 844 | The final ADD button cleared the cart bar by 49 pixels at both sizes. Adding and removing the product worked. Home and Explore remained reachable. |
+
+The notebook and pen case passed in both the provider and Expo web. The catalogue checks replayed a read-only Supabase snapshot of six categories and 15 products with local image responses. The empty category, failed read, direct cart link and full reload checks also passed. TypeScript and the Android, iOS and web exports passed. Expo lint could not download its missing configuration because network access was blocked.
+
+| Category with three units selected | Same basket on Home |
+| --- | --- |
+| <img src="docs/screenshots/assignment-13/category.png" width="245" alt="Two packs of cookies and one pack of chana with a ₹100.00 total"> | <img src="docs/screenshots/assignment-13/home.png" width="245" alt="Home with three items, ₹100.00 and View Cart"> |
+
+**AI assistance.** The prompt “complete A13” led to shared totals, the floating bar and navigation tests. The tests checked the assignment basket and confirmed that the same product keeps its count across both entry points.
 
 ## Assignment 12 · Quantity selector
 
@@ -36,7 +62,7 @@ The [root layout](src/app/_layout.tsx) wraps the Stack in one [CartProvider](src
 
 - Each [CartItem](src/types/cart.ts) holds a product and a selected count. If a flask is labelled “500 ml”, adding it twice leaves the label unchanged and sets the count to 2.
 - `addToCart(product)` uses the latest state and the normalized product ID. It appends a new row or replaces the matching row with an incremented copy. Two products can share a display name and have different counts.
-- [ProductCard](src/components/ProductCard.tsx) reads `getProductCount(product.id)` through `useCart()`. The card shows how many units of that product are selected. The temporary gold label on each category screen sums units across the entire cart.
+- [ProductCard](src/components/ProductCard.tsx) reads `getProductCount(product.id)` through `useCart()`. The card shows how many units of that product are selected. A11 used a temporary gold label for the overall count. A13 replaces it with the floating summary.
 
 ### Acceptance results
 
@@ -249,7 +275,7 @@ Use Expo Go compatible with Expo SDK 58. Connect the phone and computer to the s
 
 Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The preview displays the trimmed query and leaves the category grid visible. Explore provides a directory of the same categories.
 
-Tapping a category in either tab opens `/category/[id]` in the root Stack. For example, `/category/4` opens Study Break Snacks in the development project. Routes use numeric database IDs. The screen displays the title, product count and cart count above a two-column `FlatList`. ADD updates the shared cart. Back returns to the originating tab. A direct category link has Home as its Back destination.
+Tapping a category in either tab opens `/category/[id]` in the root Stack. For example, `/category/4` opens Study Break Snacks in the development project. Routes use numeric database IDs. The screen displays the title and product count above a two-column `FlatList`. ADD updates the cart bar below the list. Back returns to the originating tab. A direct category link has Home as its Back destination.
 
 ## Project structure
 
@@ -272,6 +298,7 @@ docs/demos/               Milestone walkthroughs
 src/
   app/
     _layout.tsx           CartProvider and root Stack
+    cart.tsx              Cart summary
     (tabs)/
       _layout.tsx         Native tab navigator
       index.tsx           Home
@@ -280,6 +307,7 @@ src/
       [id].tsx            Product grid and category states
   components/
     CategoryCard.tsx
+      FloatingCartBar.tsx
     ProductCard.tsx
   context/
     CartContext.tsx       Shared cart state, actions and useCart

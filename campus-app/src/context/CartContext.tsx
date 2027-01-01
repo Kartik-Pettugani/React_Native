@@ -5,6 +5,8 @@ import type { Product } from '@/types/product';
 
 type CartContextValue = {
   cartItems: readonly CartItem[];
+  totalItems: number;
+  totalAmount: number;
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
   getProductCount: (productId: string) => number;
@@ -14,6 +16,13 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: PropsWithChildren) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const totalItems = cartItems.reduce((sum, item) => sum + item.count, 0);
+  // Sum in paise so fractional rupees don't accumulate rounding errors.
+  const totalPaise = cartItems.reduce(
+    (sum, { product, count }) => sum + Math.round(product.price * 100) * count,
+    0
+  );
+  const totalAmount = totalPaise / 100;
 
   function addToCart(product: Product) {
     setCartItems((items) => {
@@ -45,7 +54,8 @@ export function CartProvider({ children }: PropsWithChildren) {
   }
 
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, decrementQuantity, getProductCount }}>
+    <CartContext.Provider
+      value={{ cartItems, totalItems, totalAmount, addToCart, decrementQuantity, getProductCount }}>
       {children}
     </CartContext.Provider>
   );

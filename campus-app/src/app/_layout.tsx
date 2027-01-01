@@ -13,6 +13,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerTintColor: '#183E32' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'CampusStore' }} />
         <Stack.Screen name="category/[id]" options={{ title: 'Category' }} />
+        <Stack.Screen name="cart" options={{ title: 'Cart' }} />
       </Stack>
     </CartProvider>
   );
