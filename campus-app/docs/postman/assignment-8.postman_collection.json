@@ -1,0 +1,367 @@
+{
+  "info": {
+    "name": "CampusStore A8 · Guest catalogue",
+    "description": "Run all six requests in order. Set publishableKey locally to the project's publishable key. No user session is required. Keep credentials out of exports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "projectUrl",
+      "value": "https://kakqgszmlpaqxjegxfjr.supabase.co",
+      "type": "string"
+    },
+    {
+      "key": "publishableKey",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!/^sb_publishable_/.test(pm.variables.get('publishableKey') || '')) {",
+          "  throw new Error('Set a local Supabase publishable key.');",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · All categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{projectUrl}}/rest/v1/category?select=*&order=id.asc",
+          "host": [
+            "{{projectUrl}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "category"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "*"
+            },
+            {
+              "key": "order",
+              "value": "id.asc"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const rows = pm.response.json();",
+              "pm.test('Expected catalogue rows', function () {",
+              "  pm.expect(rows).to.be.an('array');",
+              "  pm.expect(rows).to.have.lengthOf(6);",
+              "  pm.expect(rows.map(c => c.name)).to.include('Lab Supplies');",
+              "  const snacks = rows.find(c => c.name === 'Study Break Snacks');",
+              "  pm.expect(snacks.id).to.be.a('number');",
+              "  pm.collectionVariables.set('snacksId', snacks.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · All products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{projectUrl}}/rest/v1/products?select=*&order=id.asc",
+          "host": [
+            "{{projectUrl}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "*"
+            },
+            {
+              "key": "order",
+              "value": "id.asc"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const rows = pm.response.json();",
+              "pm.test('Expected catalogue rows', function () {",
+              "  pm.expect(rows).to.be.an('array');",
+              "  pm.expect(rows).to.have.lengthOf(15);",
+              "  const cookies = rows.filter(p => p.name === 'Oat Cookies' && p.category_id === Number(pm.collectionVariables.get('snacksId')));",
+              "  pm.expect(cookies).to.have.lengthOf(1);",
+              "  pm.expect(cookies[0].price).to.be.a('number');",
+              "  pm.collectionVariables.set('productId', cookies[0].id);",
+              "  pm.collectionVariables.set('originalPrice', cookies[0].price);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Study Break Snacks",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{projectUrl}}/rest/v1/products?select=id,name,category_id,price&category_id=eq.{{snacksId}}&order=name.asc",
+          "host": [
+            "{{projectUrl}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,category_id,price"
+            },
+            {
+              "key": "category_id",
+              "value": "eq.{{snacksId}}"
+            },
+            {
+              "key": "order",
+              "value": "name.asc"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const rows = pm.response.json();",
+              "pm.test('Expected catalogue rows', function () {",
+              "  pm.expect(rows).to.be.an('array');",
+              "  pm.expect(rows.map(p => p.name)).to.eql(['Masala Roasted Chana', 'Oat Cookies', 'Peanut Chikki']);",
+              "  pm.expect(rows.every(p => p.category_id === Number(pm.collectionVariables.get('snacksId')))).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Below 100 rupees, cheapest first",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{projectUrl}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc,name.asc",
+          "host": [
+            "{{projectUrl}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,price"
+            },
+            {
+              "key": "price",
+              "value": "lt.100"
+            },
+            {
+              "key": "order",
+              "value": "price.asc,name.asc"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const rows = pm.response.json();",
+              "pm.test('Expected catalogue rows', function () {",
+              "  pm.expect(rows).to.be.an('array');",
+              "  pm.expect(rows.map(p => p.price)).to.eql([25, 30, 35, 45, 55, 65, 75, 85, 99]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Deny guest price update",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation"
+          }
+        ],
+        "url": {
+          "raw": "{{projectUrl}}/rest/v1/products?id=eq.{{productId}}&price=eq.{{originalPrice}}",
+          "host": [
+            "{{projectUrl}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "eq.{{productId}}"
+            },
+            {
+              "key": "price",
+              "value": "eq.{{originalPrice}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": {{originalPrice}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Guest write denied by database permissions', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+              "  pm.expect(pm.response.json().code).to.eql('42501');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Confirm Oat Cookies price",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{publishableKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{projectUrl}}/rest/v1/products?select=id,name,price&id=eq.{{productId}}",
+          "host": [
+            "{{projectUrl}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "id,name,price"
+            },
+            {
+              "key": "id",
+              "value": "eq.{{productId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('GET returns HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const rows = pm.response.json();",
+              "pm.test('Expected catalogue rows', function () {",
+              "  pm.expect(rows).to.be.an('array');",
+              "  pm.expect(rows).to.have.lengthOf(1);",
+              "  pm.expect(rows[0].id).to.eql(Number(pm.collectionVariables.get('productId')));",
+              "  pm.expect(rows[0].name).to.eql('Oat Cookies');",
+              "  pm.expect(rows[0].price).to.eql(Number(pm.collectionVariables.get('originalPrice')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

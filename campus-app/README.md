@@ -2,6 +2,40 @@
 
 CampusStore is an Expo and React Native app for browsing campus essentials. The app still uses four bundled categories and eight products. The Supabase catalogue expands this to five populated categories and 15 products. Prices are in rupees.
 
+## Assignment 8 · Read-only catalogue API
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 8 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-8) · [42-second walkthrough](docs/demos/assignment-8.mp4)
+
+The catalogue now has six categories, including Lab Supplies with zero products. Guests and signed-in users can read the catalogue. The mobile app still uses the A5 arrays.
+
+### Access controls
+
+| Layer | What it controls |
+| --- | --- |
+| Data API exposure | Enable the Data API and include `public` in the exposed schemas. Keep automatic exposure of new tables off. Exposure makes an endpoint addressable. |
+| Grants | The `anon` and `authenticated` roles have `SELECT` on `public.category` and `public.products`. Neither role can insert, update, delete or truncate. |
+| Row-level security | Each table has one `SELECT` policy for those roles. All rows are intentionally public, so the condition is `true`. There is no availability flag or write policy. |
+
+The project URL identifies the API endpoint. The publishable key identifies the client application. Without a user session, requests use the guest role. A database password grants direct database access. Secret and service-role keys can bypass RLS. Keep all three privileged credentials out of mobile bundles, Postman exports, screenshots and Git. See [Supabase API keys](https://supabase.com/docs/guides/api/api-keys) and [Data API security](https://supabase.com/docs/guides/api/securing-your-api).
+
+### Reproduce the checks
+
+1. On a new A7 project, inspect grants and existing policies using [verify-permissions.sql](database/verify-permissions.sql). Apply [permissions.sql](database/permissions.sql) once and repeat the checks. The hosted project already has these policies.
+2. In Supabase, check Data API settings and locate the project URL and publishable key using **Connect** or **Settings → API Keys**.
+3. Import the [Postman collection](docs/postman/assignment-8.postman_collection.json). Check `projectUrl` and set `publishableKey` locally. Keep the key out of shared values. Requests send `apikey: {{publishableKey}}` with no login token.
+4. Run all six requests in order. The first two responses supply the IDs and original price. The PATCH filters by both ID and current price and sends that same price. A successful PATCH fails the test even if the price is unchanged.
+5. Check the [request and response notes](docs/postman/assignment-8.md). Record only the results summary, with the key and request headers hidden.
+
+### Verification
+
+All 11 assertions passed in the [live Postman Newman run](docs/postman/assignment-8.md#postman-run). The five GET requests returned HTTP 200. The guest could read six categories and 15 products, filter to three snacks in category 4, and retrieve nine products below ₹100 in ascending price order.
+
+The guest PATCH returned HTTP 401 with PostgreSQL code `42501` (permission denied). A follow-up GET confirmed that Oat Cookies still cost ₹35. Separate SQL checks verified both roles' permissions and confirmed all 15 prices were unchanged. The screenshots show formatted results from PostgreSQL and Newman.
+
+| Effective access | Denied guest update |
+| --- | --- |
+| [![Read-only grants for both client roles](docs/screenshots/assignment-8/permissions.png)](docs/screenshots/assignment-8/permissions.png) | [![Newman recorded HTTP 401 for PATCH and HTTP 200 for the unchanged price](docs/screenshots/assignment-8/denied-update.png)](docs/screenshots/assignment-8/denied-update.png) |
+
 ## Assignment 7 · Campus catalogue and SQL exercises
 
 [Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 7 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-7) · [42-second SQL walkthrough](docs/demos/assignment-7.mp4)
@@ -115,6 +149,9 @@ database/
   verify.sql              Rollback tests and schema inspection
   seed.sql                Batch catalogue inserts
   queries.sql             Catalogue exercises and image update
+  permissions.sql         Read-only grants and RLS policies
+  verify-permissions.sql  Effective access, policies and price verification
+docs/postman/             Guest API requests and A8 test evidence
 docs/screenshots/         Milestone screenshots
 docs/demos/               Milestone walkthroughs
 src/
