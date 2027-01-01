@@ -8,29 +8,51 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const { addToCart, getProductCount } = useCart();
+  const { addToCart, decrementQuantity, getProductCount } = useCart();
   const count = getProductCount(product.id);
 
   return (
     <View style={styles.card}>
       <Image source={{ uri: product.image }} resizeMode="cover" style={styles.image} />
-      {count > 0 && (
-        <Text style={styles.inCart} accessibilityLabel={`${product.name}, ${count} in cart`}>
-          {count} in cart
-        </Text>
-      )}
       <View style={styles.details}>
         <Text numberOfLines={2} style={styles.name}>{product.name}</Text>
         <Text style={styles.quantity}>{product.quantity}</Text>
         <View style={styles.actions}>
           <Text style={styles.price}>₹{product.price}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Add ${product.name}`}
-            onPress={() => addToCart(product)}
-            style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
-            <Text style={styles.addLabel}>ADD</Text>
-          </Pressable>
+          {count === 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${product.name}`}
+              onPress={() => addToCart(product)}
+              style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
+              <Text style={styles.addLabel}>ADD</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.selector}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Decrease quantity of ${product.name}`}
+                onPress={() => decrementQuantity(product.id)}
+                style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}>
+                <Text style={styles.symbol}>−</Text>
+              </Pressable>
+              <Text
+                accessibilityLabel={`${product.name}, ${count} in cart`}
+                accessibilityLiveRegion="polite"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={styles.count}>
+                {count}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Increase quantity of ${product.name}`}
+                onPress={() => addToCart(product)}
+                style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}>
+                <Text style={styles.symbol}>+</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
     </View>
@@ -52,18 +74,6 @@ const styles = StyleSheet.create({
     height: 'auto',
     aspectRatio: 1,
   },
-  inCart: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: '#183E32',
-    color: '#FFFCF2',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    fontSize: 13,
-    fontWeight: '600',
-  },
   details: {
     flex: 1,
     padding: 10,
@@ -79,10 +89,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     gap: 8,
     marginTop: 'auto',
     paddingTop: 6,
@@ -95,9 +101,34 @@ const styles = StyleSheet.create({
   addButton: {
     minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 14,
+    alignItems: 'center',
     borderRadius: 8,
     backgroundColor: '#183E32',
+  },
+  selector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#183E32',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  stepButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  symbol: {
+    color: '#FFFCF2',
+    fontSize: 22,
+    fontWeight: '600',
+  },
+  count: {
+    flex: 1,
+    textAlign: 'center',
+    color: '#E8C773',
+    fontSize: 17,
+    fontWeight: '700',
   },
   pressed: {
     backgroundColor: '#315C48',

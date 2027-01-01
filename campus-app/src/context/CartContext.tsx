@@ -6,6 +6,7 @@ import type { Product } from '@/types/product';
 type CartContextValue = {
   cartItems: readonly CartItem[];
   addToCart: (product: Product) => void;
+  decrementQuantity: (productId: string) => void;
   getProductCount: (productId: string) => number;
 };
 
@@ -25,12 +26,26 @@ export function CartProvider({ children }: PropsWithChildren) {
     });
   }
 
+  function decrementQuantity(productId: string) {
+    setCartItems((items) => {
+      const existing = items.find((item) => item.product.id === productId);
+      if (!existing) return items;
+      if (existing.count === 1) {
+        return items.filter((item) => item.product.id !== productId);
+      }
+
+      return items.map((item) =>
+        item.product.id === productId ? { ...item, count: item.count - 1 } : item
+      );
+    });
+  }
+
   function getProductCount(productId: string) {
     return cartItems.find((item) => item.product.id === productId)?.count ?? 0;
   }
 
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, getProductCount }}>
+    <CartContext.Provider value={{ cartItems, addToCart, decrementQuantity, getProductCount }}>
       {children}
     </CartContext.Provider>
   );

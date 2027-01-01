@@ -1,6 +1,32 @@
 # CampusStore
 
-CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. ADD puts a product in an in-memory cart shared across screens. Cart actions never write to Supabase.
+CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Cart actions only change the shared in-memory cart.
+
+## Assignment 12 · Quantity selector
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 12 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-12) · [Quantity demo](docs/demos/assignment-12.mp4) · [Setup](#setup)
+
+[ProductCard](src/components/ProductCard.tsx) reads the selected count directly from `getProductCount(product.id)`. At zero it shows ADD. After the first tap it shows minus, the selected count and plus. The pack description stays the same. Each button names its product for screen readers.
+
+[CartProvider](src/context/CartContext.tsx) handles both directions. Plus calls `addToCart(product)`. Minus calls `decrementQuantity(productId)`, which reduces the matching count or removes the row when its last unit is removed. An unknown ID returns the existing array unchanged. Both operations use functional state updates so queued taps apply to the latest count.
+
+### A12 acceptance results
+
+| Test | Observed result |
+| --- | --- |
+| Add Oat Cookies, tap plus once, then tap minus twice | ADD → 1 → 2 → 1 → ADD. The shared count returned to zero. |
+| Add once, then tap plus five times rapidly | The card and cart each showed 6. The route stayed on Study Break Snacks. |
+| Decrease an unknown ID in a provider test | The cart retained the same array and both rows. Decreasing past zero left the other product intact. |
+| Add one flask after selecting six cookie packs, then reopen snacks through Explore | The cookies still showed 6 and the shared count was 7. Removing the cookies left the flask selected. |
+| Check narrow screens and accessibility | The buttons had product-specific labels and at least 44 × 44 touch targets. The controls fit at 320 and 390 pixels wide. |
+
+The Expo web checks used replayed Supabase rows and local image responses because outbound HTTPS was blocked. All six categories, Back, Home search, empty and failed reads, invalid routes and reload passed. Quantity changes made no catalogue requests. TypeScript and the Android, iOS and web exports passed. Expo lint could not download its missing configuration.
+
+| Two selected packs | After removing the last pack |
+| --- | --- |
+| <img src="docs/screenshots/assignment-12/selector.png" width="245" alt="Oat Cookies with minus, count two and plus"> | <img src="docs/screenshots/assignment-12/removed.png" width="245" alt="Oat Cookies shows ADD again and the cart is empty"> |
+
+**AI assistance.** The prompt “now next A12” guided implementation and review of the quantity controls. The provider tests checked for mutation and lost updates using frozen previous rows and batched presses.
 
 ## Assignment 11 · Shared cart
 
@@ -303,7 +329,7 @@ IDs are normalized to strings for routing and list keys. Each `Product.category_
 | --- | --- |
 | On Home, choose Old Campus and type `notebook`. Try spaces alone, then tap Clear search. | The campus selection changes. A nonblank query shows a trimmed preview. Spaces keep Clear search available. Clearing restores the placeholder. |
 | Open each category and compare the product names and counts against the database. | Lecture Stationery 5, Study Break Snacks 3, Refill Bottles 2, Hostel Room Essentials 2, Study Gear 3 and Lab Supplies 0 in the development project. |
-| With an empty cart, open Study Break Snacks and tap ADD twice on Oat Cookies. | The header still reads “3 products.” The cart shows two items and Oat Cookies shows “2 in cart.” Peanut Chikki occupies half the last row. |
+| With an empty cart, open Study Break Snacks, tap ADD on Oat Cookies and tap plus. | The header still reads “3 products.” The cart and the selector both show 2. Peanut Chikki occupies half the last row. |
 | Open a category from Home, go Back, and repeat from Explore. | The detail screen opens above the tabs. Back returns to the tab used to open it. Home retains its campus selection and search text. |
 | Open Lab Supplies at `/category/13`. | The title is Lab Supplies, the count is “0 products,” and the list explains that no products are listed yet. |
 | Open `/category/999` directly. | The header is “Category.” The body shows “Category not found” and directions back to Home. |
