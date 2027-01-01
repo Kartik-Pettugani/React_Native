@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { productImages, type Product } from '@/data/products';
+import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;
@@ -10,7 +10,7 @@ type ProductCardProps = {
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
   return (
     <View style={styles.card}>
-      <Image source={productImages[product.image]} style={styles.image} />
+      <Image source={{ uri: product.image }} resizeMode="cover" style={styles.image} />
       <View style={styles.details}>
         <Text numberOfLines={2} style={styles.name}>{product.name}</Text>
         <Text style={styles.quantity}>{product.quantity}</Text>
@@ -31,7 +31,7 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    width: '48%',
+    flexGrow: 1,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#D6DBCE',
@@ -39,6 +39,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFEFA',
   },
   image: {
+    backgroundColor: '#E5EDDF',
     width: '100%',
     height: 'auto',
     aspectRatio: 1,
