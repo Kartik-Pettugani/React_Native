@@ -2,6 +2,38 @@
 
 CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Tap **View Cart** on Home or a category screen to review and edit the basket. The cart stays in memory for the current session.
 
+## Assignment 16 · Mobile account form
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 16 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-16) · [Form demo](docs/demos/assignment-16.mp4) · [Setup](#setup)
+
+Tap the account icon beside **CampusStore** on Home to open the [account form](src/app/signup.tsx). Switch between **Sign up** and **Sign in**, then tap **Check details**. A16 validates locally. It creates no account, sends no credentials and leaves the student signed out. Use example data for this preview.
+
+| Mode | Conditions for a valid submission |
+| --- | --- |
+| Sign up | A full name, a valid email, a password of at least eight characters and an identical confirmation. |
+| Sign in | A valid email and a nonempty password. |
+
+The [validation rules](src/utils/accountValidation.ts) check trimmed names and emails. Both password fields stay masked and comparisons include spaces exactly as entered. Switching modes clears both password fields, errors and the previous result. A successful check also clears the passwords. The fields scroll inside a keyboard-aware layout, with the submit button below the scrolling area.
+
+### A16 acceptance results
+
+| Test | Observed result |
+| --- | --- |
+| Submit blank fields, then enter a spaces-only name and an incomplete email | The blank form showed four field alerts. The name and email stayed blocked until corrected. |
+| Submit seven characters, then eight with a different confirmation | The first attempt showed the length error. The second showed a mismatch, including when only spaces differed. Matching eight characters passed. |
+| Switch from invalid sign-up to sign-in and back | The number of masked inputs changed from two to one and back to two. Passwords and old errors cleared on both switches. |
+| Submit valid details in each mode | Names and emails lost surrounding spaces. Both checks stayed on `/signup`, showed a local result and made no Auth request. Sign-in also worked with the keyboard's Enter key. |
+| Open Account from Home and return using Back | The selected snack remained in the cart. The header Back link also returned to Home from a direct `/signup` visit. |
+| Reduce the 320 × 568 browser viewport to 320 × 310 | Scrolling brought the confirmation field above the fully visible 52-pixel submit button. This simulated limited vertical space. Native keyboard behaviour remains unverified. |
+
+All 30 validation checks, TypeScript and the Android, iOS and web exports passed. The Expo web checks used synthetic form values and replayed catalogue responses. Android debugging could not start because it lacked permission to create its working directory. Expo lint could not download the missing configuration.
+
+| Sign up | Validation errors | Sign-in result |
+| --- | --- | --- |
+| <img src="docs/screenshots/assignment-16/signup.png" width="220" alt="Account form with four sign-up fields"> | <img src="docs/screenshots/assignment-16/errors.png" width="220" alt="Four inline validation errors and masked inputs"> | <img src="docs/screenshots/assignment-16/signin-ok.png" width="220" alt="Two sign-in fields and a local result confirming the student remains signed out"> |
+
+**AI assistance.** The prompt “complete A16” guided the form and boundary tests. The checks covered seven versus eight characters, mismatched confirmation, exact whitespace handling and switching modes. No real credentials were used.
+
 ## Assignment 15 · Shopping flow and regression checks
 
 [Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 15 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-15) · [Final Expo demo](docs/demos/assignment-15.mp4) · [Setup](#setup)
@@ -346,6 +378,8 @@ Use Expo Go compatible with Expo SDK 58. Connect the phone and computer to the s
 
 ## Navigation flow
 
+The Home account button opens `/signup` on the root Stack. Back returns to Home with the current basket. Guest browsing and cart controls remain available without completing the form.
+
 Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The preview displays the trimmed query and leaves the category grid visible. Explore provides a directory of the same categories.
 
 Tapping a category in either tab opens `/category/[id]` in the root Stack. For example, `/category/4` opens Study Break Snacks in the development project. Routes use numeric database IDs. The screen displays the title and product count above a two-column `FlatList`. ADD updates the cart bar below the list. Back returns to the originating tab. A direct category link has Home as its Back destination.
@@ -372,6 +406,7 @@ src/
   app/
     _layout.tsx           CartProvider and root Stack
     cart.tsx              Editable cart, clear confirmation and empty state
+    signup.tsx            Sign-up and sign-in form with local validation
     (tabs)/
       _layout.tsx         Native tab navigator
       index.tsx           Home
@@ -393,6 +428,7 @@ src/
     category.ts           Category model
     product.ts            Product model
   utils/
+    accountValidation.ts  Required fields, email format and password checks
     cartFormatting.ts     Rupee prices and item counts
 utils/
   supabase.ts             Guest Supabase client

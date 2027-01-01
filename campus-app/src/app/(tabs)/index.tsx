@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
@@ -10,6 +10,7 @@ import type { Category } from '@/types/category';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const [campus, setCampus] = useState('New Campus');
   const [searchQuery, setSearchQuery] = useState('');
   const [catalogue, setCatalogue] = useState(loadingCatalogue);
@@ -41,7 +42,20 @@ export default function HomeScreen() {
               );
             })}
           </View>
-          <Text accessibilityRole="header" style={styles.title}>CampusStore</Text>
+          <View style={styles.titleRow}>
+            <Text accessibilityRole="header" style={[styles.title, width < 360 && styles.smallTitle]}>
+              CampusStore
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Account"
+              accessibilityHint="Open the sign-up and sign-in form"
+              onPress={() => router.navigate('/signup')}
+              style={({ pressed }) => [styles.account, pressed && styles.accountPressed]}>
+              <View style={styles.head} />
+              <View style={styles.shoulders} />
+            </Pressable>
+          </View>
           <Text style={styles.tagline}>For the hours between lectures.</Text>
         </View>
 
@@ -138,7 +152,40 @@ const styles = StyleSheet.create({
   selectedLabel: {
     color: '#183E32',
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  account: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    backgroundColor: '#FFFCF2',
+  },
+  accountPressed: { backgroundColor: '#E8C773' },
+  head: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#183E32',
+  },
+  shoulders: {
+    width: 21,
+    height: 10,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderWidth: 2,
+    borderColor: '#183E32',
+  },
+  smallTitle: { fontSize: 28 },
   title: {
+    flexShrink: 1,
     color: '#FFFCF2',
     fontSize: 36,
     fontWeight: '700',
