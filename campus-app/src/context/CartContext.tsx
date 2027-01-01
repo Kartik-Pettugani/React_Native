@@ -9,19 +9,22 @@ type CartContextValue = {
   totalAmount: number;
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
+  removeFromCart: (productId: string) => void;
+  clearCart: () => void;
   getProductCount: (productId: string) => number;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
 
+export function lineTotalPaise({ product, count }: CartItem) {
+  return Math.round(product.price * 100) * count;
+}
+
 export function CartProvider({ children }: PropsWithChildren) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const totalItems = cartItems.reduce((sum, item) => sum + item.count, 0);
   // Sum in paise so fractional rupees don't accumulate rounding errors.
-  const totalPaise = cartItems.reduce(
-    (sum, { product, count }) => sum + Math.round(product.price * 100) * count,
-    0
-  );
+  const totalPaise = cartItems.reduce((sum, item) => sum + lineTotalPaise(item), 0);
   const totalAmount = totalPaise / 100;
 
   function addToCart(product: Product) {
@@ -49,13 +52,24 @@ export function CartProvider({ children }: PropsWithChildren) {
     });
   }
 
+  function removeFromCart(productId: string) {
+    setCartItems((items) => items.filter((item) => item.product.id !== productId));
+  }
+
+  function clearCart() {
+    setCartItems([]);
+  }
+
   function getProductCount(productId: string) {
     return cartItems.find((item) => item.product.id === productId)?.count ?? 0;
   }
 
   return (
     <CartContext.Provider
-      value={{ cartItems, totalItems, totalAmount, addToCart, decrementQuantity, getProductCount }}>
+      value={{
+        cartItems, totalItems, totalAmount, addToCart, decrementQuantity,
+        removeFromCart, clearCart, getProductCount,
+      }}>
       {children}
     </CartContext.Provider>
   );

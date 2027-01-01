@@ -1,6 +1,33 @@
 # CampusStore
 
-CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. On Home or a category screen, tap **View Cart** to see the total. The cart stays in memory for the current session.
+CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Tap **View Cart** on Home or a category screen to review and edit the basket. The cart stays in memory for the current session.
+
+## Assignment 14 · Interactive cart
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 14 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-14) · [Interactive cart demo](docs/demos/assignment-14.mp4) · [Setup](#setup)
+
+The [cart screen](src/app/cart.tsx) uses a `FlatList` keyed by product ID. Each [row](src/components/CartRow.tsx) shows the image, name, package size, unit price, selected count and line total. The catalogue and cart share the same [quantity selector](src/components/QuantitySelector.tsx). The footer sums the selected units and line totals using [CartProvider](src/context/CartContext.tsx).
+
+Minus removes one unit. **Remove** drops the entire row by ID. **Clear Cart** asks for confirmation before calling `clearCart()`. Once the last product is gone, **Start Shopping** replaces the list and footer and takes you back to Home.
+
+### A14 acceptance results
+
+| Test | Observed result |
+| --- | --- |
+| Select two ₹80 units and three ₹25 units | Two rows showed ₹160.00 and ₹75.00. The footer showed 5 items and ₹235.00. |
+| Remove the ₹80 row and cancel Clear Cart | All three ₹25 units remained. The total stayed at ₹75.00 after Cancel. |
+| Confirm Clear Cart and go Back | The provider returned zero units and ₹0.00. The empty view replaced the footer, the floating bar disappeared and both cards showed ADD again. |
+| Adjust snacks in the cart and go Back | Two Oat Cookies and three Masala Roasted Chana packs cost ₹160.00. Decreasing chana once left both cards at 2 and the bar at 4 items and ₹130.00. |
+| Remove the last unit with minus, then repeat with Remove | Both paths showed the empty view. Start Shopping returned to Home. Opening an empty `/cart` directly also worked. |
+| Open five stationery rows at 320 × 710 | Cancelling kept all five. The last row scrolled above the footer and its Remove button worked. Clearing the remaining rows restored all five ADD buttons. |
+
+The ₹80 and ₹25 prices were isolated test inputs in the provider and Expo web tests. The catalogue tests and demo replayed six categories and 15 products read from Supabase, with local image responses. Cart edits made no database requests. The browser checks passed at 320 × 710 and 390 × 844. TypeScript and the Android, iOS and web exports passed. Expo lint could not download its missing configuration because network access was blocked.
+
+| Selected products | Clear confirmation | Empty cart |
+| --- | --- | --- |
+| <img src="docs/screenshots/assignment-14/cart.png" width="220" alt="Five snack packs in two rows, totalling ₹160.00"> | <img src="docs/screenshots/assignment-14/confirm.png" width="220" alt="Clear Cart dialog with Cancel and Clear Cart actions"> | <img src="docs/screenshots/assignment-14/empty.png" width="220" alt="Empty cart with Start Shopping action"> |
+
+**AI assistance.** The prompt “next A14” guided implementation and review of the editable cart. An additional regression check selected cookies through Home and a flask through Explore. Removing the cookies left two flasks worth ₹698.00, and both categories showed the correct selections after Back.
 
 ## Assignment 13 · Floating cart summary
 
@@ -8,7 +35,7 @@ CampusStore is an Expo and React Native shopping app. Home, Explore and product 
 
 [CartProvider](src/context/CartContext.tsx) derives both totals from the same cart rows with `reduce`. Each pack counts as one unit, even when several packs share one row. The provider multiplies the unit price in paise by the count, adds those amounts and converts the sum back to rupees. Keeping a separate state variable for the total would require updating it on every addition and removal, including when a row disappears.
 
-[FloatingCartBar](src/components/FloatingCartBar.tsx) sits below the scrollable content inside the safe area. It takes up space only while the cart contains items. **View Cart** opens the [summary route](src/app/cart.tsx). Back returns to the previous screen with the same selections. Editing individual rows on the cart screen is part of A14.
+[FloatingCartBar](src/components/FloatingCartBar.tsx) sits below the scrollable content inside the safe area. It takes up space only while the cart contains items. A13 introduced the `/cart` summary route and A14 added editable rows. Back returns to the previous screen with the current selections.
 
 ### A13 acceptance results
 
@@ -298,7 +325,7 @@ docs/demos/               Milestone walkthroughs
 src/
   app/
     _layout.tsx           CartProvider and root Stack
-    cart.tsx              Cart summary
+    cart.tsx              Editable cart, clear confirmation and empty state
     (tabs)/
       _layout.tsx         Native tab navigator
       index.tsx           Home
@@ -306,9 +333,11 @@ src/
     category/
       [id].tsx            Product grid and category states
   components/
+    CartRow.tsx
     CategoryCard.tsx
       FloatingCartBar.tsx
     ProductCard.tsx
+    QuantitySelector.tsx  Shared by catalogue cards and cart rows
   context/
     CartContext.tsx       Shared cart state, actions and useCart
   data/
