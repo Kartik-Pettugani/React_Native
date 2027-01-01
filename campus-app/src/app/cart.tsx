@@ -5,11 +5,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CartRow from '@/components/CartRow';
 import { useCart } from '@/context/CartContext';
+import { formatItemCount, formatPrice } from '@/utils/cartFormatting';
 
 export default function CartScreen() {
   const router = useRouter();
   const { cartItems, totalItems, totalAmount, clearCart } = useCart();
   const [confirming, setConfirming] = useState(false);
+  const count = formatItemCount(totalItems);
+  const amount = formatPrice(totalAmount);
 
   function confirmClear() {
     setConfirming(false);
@@ -46,11 +49,13 @@ export default function CartScreen() {
             renderItem={({ item }) => <CartRow item={item} />}
             contentContainerStyle={styles.list}
           />
-          <View accessibilityLiveRegion="polite" style={styles.footer}>
-            <Text style={styles.totalLabel}>
-              Total · {totalItems} {totalItems === 1 ? 'item' : 'items'}
-            </Text>
-            <Text style={styles.amount}>₹{totalAmount.toFixed(2)}</Text>
+          <View
+            accessible
+            accessibilityLabel={`Cart total, ${count}, ${amount}`}
+            accessibilityLiveRegion="polite"
+            style={styles.footer}>
+            <Text style={styles.totalLabel}>Total · {count}</Text>
+            <Text style={styles.amount}>{amount}</Text>
           </View>
         </View>
       )}

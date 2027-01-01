@@ -2,6 +2,52 @@
 
 CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Tap **View Cart** on Home or a category screen to review and edit the basket. The cart stays in memory for the current session.
 
+## Assignment 15 · Shopping flow and regression checks
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 15 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-15) · [Final Expo demo](docs/demos/assignment-15.mp4) · [Setup](#setup)
+
+### How the cart works
+
+One [CartProvider](src/context/CartContext.tsx) wraps the [root Stack](src/app/_layout.tsx). Its only cart state is `cartItems: CartItem[]`. Each row is `{ product: Product, count: number }`, with one row per string product ID and a positive selected count. The package description belongs to the product. For example, Oat Cookies has `quantity: "Pack of 2"`. Selecting three packs sets `count` to 3 and costs ₹105.00. The basket counts three packs, even though the packs contain six cookies.
+
+| Action | Effect |
+| --- | --- |
+| `addToCart(product)` | Append a new row at 1 or increment the row with the same ID. |
+| `decrementQuantity(productId)` | Subtract one, drop a row at zero and ignore an unknown ID. |
+| `removeFromCart(productId)` | Remove every unit of that product and keep the other rows. |
+| `clearCart()` | Replace the basket with an empty array after confirmation. Cancel leaves the basket unchanged. |
+| `getProductCount(productId)` | Read the selected count or return zero for a missing row. |
+
+Changes that depend on earlier counts use functional state updates, so queued taps see the latest array. The provider sums counts for `totalItems`. It multiplies each unit price in paise by its count, sums the line totals and divides by 100 for `totalAmount`. [Shared formatting](src/utils/cartFormatting.ts) displays rupees with two decimals.
+
+For product ID `7`, the product card reads its own count, the floating bar reads the basket totals, and the cart row uses the same selector as the card. Back keeps the provider mounted. A cold restart or full page reload recreates the provider with an empty array. Cart actions have no storage or database writes.
+
+### A15 regression matrix
+
+| Check | Observed result | Status |
+| --- | --- | --- |
+| Add two Oat Cookies, one Masala Roasted Chana and one Insulated Steel Flask | The two categories kept their individual counts. Home, the bar and the cart agreed on 4 units and ₹449.00 across 3 rows. | Pass |
+| Increase cookies, remove chana and return through Explore | 5 units cost ₹484.00. Removing chana left 4 units at ₹454.00. Cookies showed 3, the flask showed 1 and chana showed ADD. | Pass |
+| Cancel Clear Cart, then confirm it | Cancel kept ₹454.00. Confirm removed the footer and bar. Start Shopping returned to Home. | Pass |
+| Re-add cookies and press plus five times rapidly | One row held 6 packs costing ₹210.00. A full reload showed an empty cart, and the card returned to ADD. | Pass |
+| Delay a snack request, go Back, open bottles, then release the first response | The bottles screen kept its two products and the cart retained the selected snack. | Pass |
+| Compare Lab Supplies, an interrupted product request and an unknown category | Lab Supplies showed zero products. The interrupted request showed “Could not load category” and recovered on reopening. Both `/category/invalid` and `/category/999999` showed “Category not found”. | Pass |
+| Return an empty category list on Home, then abort the request | “No categories are available yet.” and “Could not load categories” appeared separately. Neither response produced substitute products. | Pass |
+| Check every grid at 320 × 710 | Counts were 5, 3, 2, 2, 3 and 0. All 15 names fit, prices had two decimals, card widths matched, and the last quantity control scrolled above the bar. | Pass |
+| Double-tap a Home category or View Cart, then press Back once | Each action opened just one screen. Back returned to Home or the category respectively. | Pass |
+
+**Bugs reproduced and fixed.** On A14, two rapid presses pushed duplicate screens. One Back press still showed the destination. Home and View Cart now use `router.navigate`. Repeating the same two presses and one Back on A15 returned to the origin. At 320 pixels, “Masala Roasted Chana” also needed 66 pixels of text height and had only 44. Removing the two-line cap let the full name wrap.
+
+**Accessibility and layout.** Add, plus, minus and Remove identify the product. The summary and footer announce the count and price together, and each line total names the product. The grid and basket use product IDs as keys. Only the odd grid's empty cell uses `layout-spacer`. The summary and footer occupy their own space within the safe area. The narrow-screen test checked that the last product remained reachable and that the tested controls measured at least 44 × 44.
+
+**Test environment.** `npx tsc --noEmit` and the Expo web, Android and iOS exports passed. Interactive checks and the demo ran on Expo web in Chromium at phone widths. The browser replayed a read-only Supabase snapshot and local image responses, with delays and failures introduced only in the test browser. The main flow issued 14 catalogue GET requests and no writes. Guest reads before and after matched across all six categories and 15 products. No physical-device or screen-reader test was run. Expo lint could not fetch its missing configuration because network access was blocked.
+
+| Second category | Shared cart | After editing and returning |
+| --- | --- | --- |
+| <img src="docs/screenshots/assignment-15/bottles.png" width="220" alt="Flask selected and four units totalling ₹449.00"> | <img src="docs/screenshots/assignment-15/cart.png" width="220" alt="Three cart rows with two cookie packs, chana and a flask"> | <img src="docs/screenshots/assignment-15/returned.png" width="220" alt="Three cookie packs, chana ready to add and a cart total of ₹454.00"> |
+
+**AI assistance.** The prompt “next A15” guided the review. The earlier single-tap navigation tests missed duplicate routes. Repeating a press before the first navigation finished exposed the issue and provided a test for the fix.
+
 ## Assignment 14 · Interactive cart
 
 [Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 14 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-14) · [Interactive cart demo](docs/demos/assignment-14.mp4) · [Setup](#setup)
@@ -346,6 +392,8 @@ src/
     cart.ts               CartItem with product and count
     category.ts           Category model
     product.ts            Product model
+  utils/
+    cartFormatting.ts     Rupee prices and item counts
 utils/
   supabase.ts             Guest Supabase client
 .env.example              Blank Expo configuration

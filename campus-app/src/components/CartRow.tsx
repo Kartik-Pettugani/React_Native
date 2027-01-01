@@ -3,10 +3,12 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import QuantitySelector from '@/components/QuantitySelector';
 import { lineTotalPaise, useCart } from '@/context/CartContext';
 import type { CartItem } from '@/types/cart';
+import { formatPrice } from '@/utils/cartFormatting';
 
 export default function CartRow({ item }: { item: CartItem }) {
   const { removeFromCart } = useCart();
   const { product } = item;
+  const lineTotal = formatPrice(lineTotalPaise(item) / 100);
 
   return (
     <View style={styles.card}>
@@ -15,7 +17,7 @@ export default function CartRow({ item }: { item: CartItem }) {
         <View style={styles.description}>
           <Text style={styles.name}>{product.name}</Text>
           <Text style={styles.secondary}>{product.quantity}</Text>
-          <Text style={styles.unitPrice}>₹{product.price.toFixed(2)} each</Text>
+          <Text style={styles.unitPrice}>{formatPrice(product.price)} each</Text>
         </View>
       </View>
       <View style={styles.actions}>
@@ -29,9 +31,12 @@ export default function CartRow({ item }: { item: CartItem }) {
           style={({ pressed }) => [styles.remove, pressed && styles.pressed]}>
           <Text style={styles.removeLabel}>Remove</Text>
         </Pressable>
-        <View style={styles.subtotal}>
+        <View
+          accessible
+          accessibilityLabel={`${product.name} line total, ${lineTotal}`}
+          style={styles.subtotal}>
           <Text style={styles.secondary}>Line total</Text>
-          <Text style={styles.amount}>₹{(lineTotalPaise(item) / 100).toFixed(2)}</Text>
+          <Text style={styles.amount}>{lineTotal}</Text>
         </View>
       </View>
     </View>

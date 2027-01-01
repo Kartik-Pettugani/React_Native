@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import QuantitySelector from '@/components/QuantitySelector';
 import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
+import { formatPrice } from '@/utils/cartFormatting';
 
 type ProductCardProps = {
   product: Product;
@@ -16,10 +17,10 @@ export default function ProductCard({ product }: ProductCardProps) {
     <View style={styles.card}>
       <Image source={{ uri: product.image }} resizeMode="cover" style={styles.image} />
       <View style={styles.details}>
-        <Text numberOfLines={2} style={styles.name}>{product.name}</Text>
+        <Text style={styles.name}>{product.name}</Text>
         <Text style={styles.quantity}>{product.quantity}</Text>
         <View style={styles.actions}>
-          <Text style={styles.price}>₹{product.price}</Text>
+          <Text style={styles.price}>{formatPrice(product.price)}</Text>
           {count === 0 ? (
             <Pressable
               accessibilityRole="button"

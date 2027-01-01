@@ -18,7 +18,7 @@ export default function HomeScreen() {
   useEffect(() => loadCategories(setCatalogue), []);
 
   function openCategory(category: Category) {
-    router.push({ pathname: '/category/[id]', params: { id: category.id } });
+    router.navigate({ pathname: '/category/[id]', params: { id: category.id } });
   }
 
   return (

@@ -2,22 +2,29 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useCart } from '@/context/CartContext';
+import { formatItemCount, formatPrice } from '@/utils/cartFormatting';
 
 export default function FloatingCartBar() {
   const router = useRouter();
   const { totalItems, totalAmount } = useCart();
   if (totalItems === 0) return null;
+  const count = formatItemCount(totalItems);
+  const amount = formatPrice(totalAmount);
 
   return (
     <View style={styles.container}>
       <View style={styles.bar}>
-        <View accessibilityLiveRegion="polite" style={styles.summary}>
-          <Text style={styles.count}>{totalItems} {totalItems === 1 ? 'item' : 'items'}</Text>
-          <Text style={styles.amount}>₹{totalAmount.toFixed(2)}</Text>
+        <View
+          accessible
+          accessibilityLabel={`Cart total, ${count}, ${amount}`}
+          accessibilityLiveRegion="polite"
+          style={styles.summary}>
+          <Text style={styles.count}>{count}</Text>
+          <Text style={styles.amount}>{amount}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/cart')}
+          onPress={() => router.navigate('/cart')}
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
           <Text style={styles.label}>View Cart</Text>
         </Pressable>
