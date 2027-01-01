@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, Text } from 'react-native';
 
-import { categoryImages, type Category } from '@/data/categories';
+import type { Category } from '@/types/category';
 
 type CategoryCardProps = {
   category: Category;
@@ -14,7 +14,7 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
       accessibilityLabel={category.name}
       onPress={() => onPress(category)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <Image source={categoryImages[category.image]} resizeMode="cover" style={styles.image} />
+      <Image source={{ uri: category.image }} resizeMode="cover" style={styles.image} />
       <Text style={styles.name}>{category.name}</Text>
     </Pressable>
   );

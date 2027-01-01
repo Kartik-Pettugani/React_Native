@@ -1,22 +1,9 @@
-import type { ImageSourcePropType } from 'react-native';
-
-export type Category = {
-  id: string;
-  name: string;
-  image: string;
-};
-
-// Metro needs literal paths to include local images in the app bundle.
-export const categoryImages: Record<string, ImageSourcePropType> = {
-  'lecture-notes.jpg': require('../../assets/categories/lecture-notes.jpg'),
-  'study-snacks.jpg': require('../../assets/categories/study-snacks.jpg'),
-  'refill-bottles.jpg': require('../../assets/categories/refill-bottles.jpg'),
-  'hostel-room.jpg': require('../../assets/categories/hostel-room.jpg'),
-};
-
-export const categories: Category[] = [
-  { id: 'stationery', name: 'Lecture Stationery', image: 'lecture-notes.jpg' },
-  { id: 'snacks', name: 'Study Break Snacks', image: 'study-snacks.jpg' },
-  { id: 'bottles', name: 'Refill Bottles', image: 'refill-bottles.jpg' },
-  { id: 'room', name: 'Hostel Room Essentials', image: 'hostel-room.jpg' },
+// A9 only. Match the hosted IDs to the original local product groups and links.
+export const categories = [
+  { id: '3', slug: 'stationery', name: 'Lecture Stationery' },
+  { id: '4', slug: 'snacks', name: 'Study Break Snacks' },
+  { id: '5', slug: 'bottles', name: 'Refill Bottles' },
+  { id: '6', slug: 'room', name: 'Hostel Room Essentials' },
+  { id: '7', slug: 'study-gear', name: 'Study Gear' },
+  { id: '13', slug: 'lab-supplies', name: 'Lab Supplies' },
 ];

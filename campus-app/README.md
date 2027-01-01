@@ -1,12 +1,44 @@
 # CampusStore
 
-CampusStore is an Expo and React Native app for browsing campus essentials. The app still uses four bundled categories and eight products. The Supabase catalogue expands this to five populated categories and 15 products. Prices are in rupees.
+CampusStore is an Expo and React Native app for browsing campus essentials. Home and Explore load the categories from Supabase. The category detail screen still displays eight bundled products across the original four categories. Prices are in rupees.
+
+## Assignment 9 · Live categories
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 9 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-9) · [40-second walkthrough](docs/demos/assignment-9.mp4)
+
+Home and Explore use the [Supabase client](utils/supabase.ts) and a [shared category request](src/data/loadCategories.ts). Each tab starts a read when it mounts, selects only `id`, `name` and `image`, and orders rows by ID. The loader converts numeric IDs to strings and ignores late results after cleanup. Home renders the existing cards with remote images. Campus selection and search preview are local interactions and do not trigger another read.
+
+**A9 limitation.** Category details use the [temporary ID mapping](src/data/categories.ts) and the eight A5 products. The four original groups show two products each. Study Gear and Lab Supplies show the empty product state. A newly added category can appear on Home before it has a local detail mapping. Product reads and dynamic category details are reserved for A10.
+
+### Setup
+
+1. Use the development project with the A6 tables, A7 catalogue and A8 read permissions. Find the project URL and publishable key in Supabase.
+2. In `campus-app/`, copy [.env.example](.env.example) to `.env.local` if the local file does not exist. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`. Use a publishable key only. [Expo includes public environment variables in the app bundle](https://docs.expo.dev/guides/environment-variables/).
+3. Follow [Run the app](#run-the-app). After changing the environment file, restart Expo and reload the app.
+
+### A9 test evidence
+
+The hosted guest query returned six categories. The web test replayed those rows through the SDK with local copies of the photos and stand-ins for the two temporary images. This let the test exercise changed, empty and denied responses without editing the hosted database. The screenshots and demo show that controlled run. Direct outbound HTTPS was blocked in the test environment.
+
+| Check | Result |
+| --- | --- |
+| Initial request and remount | Loading text appeared before the cards. A changed response showed Reading Room Snacks and its updated image after remount. |
+| Empty response and denied read | An empty array showed “No categories are available yet.” A denied read showed a separate error. Neither case displayed local categories. |
+| Missing settings and cleanup | Missing or invalid settings produced a setup message. Late successes, errors and rejections were ignored after cleanup. |
+| Interactions | Verified campus switching, trimmed search preview, Clear, both tabs, all six IDs, Back, ADD and the unknown category state. |
+| Build | TypeScript passed. Expo exported Android, iOS and web bundles. |
+
+For a live check, temporarily change the name or image of one category in Supabase Table Editor. Reload Home, verify the change, restore the original value and reload again. Image downloads require public access to the image host.
+
+| Home grid | Controlled empty response |
+| --- | --- |
+| <img src="docs/screenshots/assignment-9/grid.png" width="235" alt="Home grid showing the six Supabase categories"> | <img src="docs/screenshots/assignment-9/empty.png" width="235" alt="Home showing the empty catalogue message"> |
 
 ## Assignment 8 · Read-only catalogue API
 
 [Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 8 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-8) · [42-second walkthrough](docs/demos/assignment-8.mp4)
 
-The catalogue now has six categories, including Lab Supplies with zero products. Guests and signed-in users can read the catalogue. The mobile app still uses the A5 arrays.
+At the A8 checkpoint the catalogue had six categories, including Lab Supplies with zero products. Guests and signed-in users could read the catalogue. The mobile app still used the A5 arrays.
 
 ### Access controls
 
@@ -132,9 +164,9 @@ Use Expo Go compatible with Expo SDK 58. Connect the phone and computer to the s
 
 ## Navigation flow
 
-Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The search preview displays the trimmed query and keeps all four categories visible. Explore provides a directory of the same categories.
+Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The preview displays the trimmed query and leaves the category grid visible. Explore provides a directory of the same categories.
 
-Tapping a category in either tab opens `/category/[id]` in the root Stack. For example, `/category/snacks` opens Study Break Snacks. The screen finds the category by ID, filters its products, and displays the title and count above a two-column `FlatList`. Each ADD button passes its product to the alert callback. Back returns to the originating tab. A direct category link has Home as its Back destination.
+Tapping a category in either tab opens `/category/[id]` in the root Stack. For example, `/category/4` opens Study Break Snacks. The older `/category/snacks` link still works. The screen finds the category by ID, filters the local products, and displays the title and count above a two-column `FlatList`. Each ADD button passes its product to the alert callback. Back returns to the originating tab. A direct category link has Home as its Back destination.
 
 ## Project structure
 
@@ -142,7 +174,7 @@ The Expo project and [database scripts](database/) share the `campus-app/` direc
 
 ```text
 assets/
-  categories/             Bundled category photos
+  categories/             Original category photos linked from the seed
   products/               Bundled product photos
 database/
   schema.sql              Tables, constraints and access controls
@@ -167,8 +199,13 @@ src/
     CategoryCard.tsx
     ProductCard.tsx
   data/
-    categories.ts
-    products.ts
+    categories.ts         Temporary detail IDs and local slugs
+    loadCategories.ts     Shared category request and cleanup
+    products.ts           A5 local products
+  types/
+    category.ts           Category model
+utils/
+  supabase.ts             Guest Supabase client
 .env.example              Blank Expo configuration
 .gitignore
 package.json
@@ -194,28 +231,22 @@ type Product = {
 };
 ```
 
-`Product.categoryId` refers to `Category.id`. For example, Oat Cookies belongs to `snacks`. The card adds the ₹ symbol to the numeric price, displays the pack size from `quantity`, and looks up a bundled photo by its `image` filename. The list uses each product’s `id` as its key.
+In A9, the database category ID `"4"` maps to the local `Product.categoryId` value `snacks`. The card adds the ₹ symbol to the numeric price, displays the pack size from `quantity`, and looks up a bundled photo by its `image` filename. The list uses each product’s `id` as its key.
 
 ## Demo and test scenarios
 
 | Action | Expected result |
 | --- | --- |
 | On Home, choose Old Campus and type `notebook`. Try spaces alone, then tap Clear search. | The campus selection changes. A nonblank query shows a trimmed preview. Spaces keep Clear search available. Clearing restores the placeholder. |
-| Open each category. | Lecture Stationery shows the notebook and pens. Study Break Snacks shows chana and cookies. Refill Bottles shows the flask and sports bottle. Hostel Room Essentials shows the lamp and organiser. Each header reads “2 products.” |
+| Open the four original categories. | Lecture Stationery shows the notebook and pens. Study Break Snacks shows chana and cookies. Refill Bottles shows the flask and sports bottle. Hostel Room Essentials shows the lamp and organiser. Each header reads “2 products.” |
 | Open Study Break Snacks on a narrow phone and tap ADD on Oat Cookies. | The two cards share one row. Each shows its image, name, pack size, price, and ADD button. The alert names Oat Cookies and says “Cart is coming soon.” |
 | Open a category from Home, go Back, and repeat from Explore. | The detail screen opens above the tabs. Back returns to the tab used to open it. Home retains its campus selection and search text. |
-| Temporarily add the category below to the category array and open `/category/study-gear`. | The title is Study Gear, the count is “0 products,” and the list explains that no products are listed yet. |
+| Open Lab Supplies at `/category/13`. | The title is Lab Supplies, the count is “0 products,” and the list explains that no products are listed yet. |
 | Open `/category/999` directly. | The header is “Category.” The body shows “Category not found” and directions back to Home. |
 
-To reproduce the valid-empty screenshot, add this entry to `categories` in `src/data/categories.ts`. Leave the product array as it is and remove the entry after testing.
+## Earlier screenshots
 
-```ts
-{ id: 'study-gear', name: 'Study Gear', image: 'lecture-notes.jpg' },
-```
-
-## Screenshots
-
-These A5 captures use the web app at a phone viewport. The empty-category capture uses the temporary Study Gear entry described above.
+These A5 captures use the web app at a phone viewport. The empty-category capture used a temporary Study Gear entry.
 
 | Home | Product grid |
 | --- | --- |

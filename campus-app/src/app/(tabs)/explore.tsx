@@ -1,26 +1,35 @@
 ﻿import { Link } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { categories, categoryImages } from '@/data/categories';
+import { loadCategories, loadingCatalogue } from '@/data/loadCategories';
 
 export default function ExploreScreen() {
+  const [catalogue, setCatalogue] = useState(loadingCatalogue);
+
+  useEffect(() => loadCategories(setCatalogue), []);
+
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={styles.title}>Explore categories</Text>
-        {categories.map((category) => (
+        {catalogue.message ? (
+          <Text accessibilityLiveRegion="polite" style={styles.message}>{catalogue.message}</Text>
+        ) : null}
+        {catalogue.categories.map((category) => (
           <Link
             key={category.id}
             href={{ pathname: '/category/[id]', params: { id: category.id } }}
             asChild>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={category.name}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-              <Image source={categoryImages[category.image]} style={styles.thumbnail} />
-              <Text style={styles.name}>{category.name}</Text>
-              <Text accessible={false} style={styles.arrow}>›</Text>
+            <Pressable accessibilityRole="link" accessibilityLabel={category.name}>
+              {({ pressed }) => (
+                <View style={[styles.row, pressed && styles.pressed]}>
+                  <Image source={{ uri: category.image }} style={styles.thumbnail} />
+                  <Text style={styles.name}>{category.name}</Text>
+                  <Text accessible={false} style={styles.arrow}>›</Text>
+                </View>
+              )}
             </Pressable>
           </Link>
         ))}
@@ -56,6 +65,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#D6DBCE',
     backgroundColor: '#FFFEFA',
+  },
+  message: {
+    color: '#415247',
+    fontSize: 16,
+    lineHeight: 25,
   },
   pressed: {
     backgroundColor: '#E5EDDF',

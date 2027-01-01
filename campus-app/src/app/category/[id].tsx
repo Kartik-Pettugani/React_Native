@@ -17,8 +17,8 @@ function showCartAlert(product: Product) {
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const category = categories.find((item) => item.id === id);
-  const categoryProducts = products.filter((product) => product.categoryId === id);
+  const category = categories.find((item) => item.id === id || item.slug === id);
+  const categoryProducts = products.filter((product) => product.categoryId === category?.slug);
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>

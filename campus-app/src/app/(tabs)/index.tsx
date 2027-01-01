@@ -1,16 +1,20 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
-import { categories, type Category } from '@/data/categories';
+import { loadCategories, loadingCatalogue } from '@/data/loadCategories';
+import type { Category } from '@/types/category';
 
 export default function HomeScreen() {
   const router = useRouter();
   const [campus, setCampus] = useState('New Campus');
   const [searchQuery, setSearchQuery] = useState('');
+  const [catalogue, setCatalogue] = useState(loadingCatalogue);
   const trimmedQuery = searchQuery.trim();
+
+  useEffect(() => loadCategories(setCatalogue), []);
 
   function openCategory(category: Category) {
     router.push({ pathname: '/category/[id]', params: { id: category.id } });
@@ -71,11 +75,15 @@ export default function HomeScreen() {
             Stock your pencil case, pack a study snack, or find the everyday essentials
             that make your room feel like home.
           </Text>
-          <View style={styles.grid}>
-            {categories.map((category) => (
-              <CategoryCard key={category.id} category={category} onPress={openCategory} />
-            ))}
-          </View>
+          {catalogue.message ? (
+            <Text accessibilityLiveRegion="polite" style={styles.intro}>{catalogue.message}</Text>
+          ) : (
+            <View style={styles.grid}>
+              {catalogue.categories.map((category) => (
+                <CategoryCard key={category.id} category={category} onPress={openCategory} />
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
