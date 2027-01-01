@@ -1,6 +1,44 @@
 # CampusStore
 
-CampusStore is an Expo and React Native app for browsing campus essentials. It includes four categories and eight sample products. Prices are in rupees, and the app bundles its photos with the catalog.
+CampusStore is an Expo and React Native app for browsing campus essentials. The app still uses four bundled categories and eight products. The Supabase catalogue expands this to five populated categories and 15 products. Prices are in rupees.
+
+## Assignment 7 · Campus catalogue and SQL exercises
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 7 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-7) · [42-second SQL walkthrough](docs/demos/assignment-7.mp4)
+
+The [batch seed](database/seed.sql) keeps the original products, prices and pack sizes, adds Study Gear and introduces seven more products. It resolves category IDs by name. Existing categories are skipped by their unique name and existing products by category and product name. The [SQL exercises](database/queries.sql) include one guarded image update. The app, schema and access rules are unchanged.
+
+### Reproduce the catalogue
+
+Start with the A6 tables. Skip any step already completed in the development project.
+
+1. For the manual insert, open **Table Editor → public.category → Insert → Insert row**. If `Lab Supplies` is absent, enter that exact name and set `image` to `https://placehold.co/600x600/F5F1E7/173D32.png?text=Lab+Supplies`. Keep the defaults for `id` and `created_at` and save once. Leave this category empty.
+2. Run [seed.sql](database/seed.sql) in SQL Editor. It inserts five other categories and 15 products. The manual row is deliberately excluded, so the two steps can be performed in either order.
+3. Run the numbered statements in [queries.sql](database/queries.sql) separately. Exercise 6 uses a left join and counts product IDs. After the manual step, it should show six categories, including Lab Supplies with zero products.
+4. Exercise 7a replaces the temporary Oat Cookies image with the original photo. Check the returned row and run 7b to read the saved URL. Repeating 7a returns no rows once the placeholder is gone.
+
+The original photos use HTTPS links to the repository's `assignment-6` tag. These links require public access to the repository. The `placehold.co` PNG images for new entries are temporary placeholders.
+
+### Hosted PostgreSQL results
+
+| Exercise | Observed result |
+| --- | --- |
+| 1 · List the batch | Five populated categories and 15 distinct products |
+| 2 · Study Break Snacks | Masala Roasted Chana, Oat Cookies and Peanut Chikki |
+| 3 · Name contains `pEn` | Black Gel Pens and Mechanical Pencil Set |
+| 4a · Price below ₹100 | Nine results from ₹25 to ₹99. The ₹100 Lab Record Book is excluded. |
+| 4b · Ascending price | All 15 products, from Peanut Chikki at ₹25 to Adjustable Study Lamp at ₹499 |
+| 5 · Join | 15 matching category and product pairs, zero orphaned products |
+| 6 · Counts by category | Lecture Stationery 5, Study Break Snacks 3, Study Gear 3, Refill Bottles 2, Hostel Room Essentials 2 |
+| 7 · Update and verify | Only the image of Oat Cookies changed. Its generated ID was 7 on this run. The other 14 products were unchanged. |
+
+A separate read-only test added an empty category to the query input and returned a count of zero without storing a row. Rerunning the seed added zero products and preserved the image edit. Repeating the update changed zero rows. RLS remained enabled on both tables with zero client grants and zero policies.
+
+The screenshots and walkthrough show formatted results from the hosted SQL exercises.
+
+| Category counts | Targeted update |
+| --- | --- |
+| [![Product counts by category](docs/screenshots/assignment-7/category-counts.png)](docs/screenshots/assignment-7/category-counts.png) | [![Verified image change for Oat Cookies](docs/screenshots/assignment-7/image-update.png)](docs/screenshots/assignment-7/image-update.png) |
 
 ## Assignment 6 · PostgreSQL schema
 
@@ -75,6 +113,8 @@ assets/
 database/
   schema.sql              Tables, constraints and access controls
   verify.sql              Rollback tests and schema inspection
+  seed.sql                Batch catalogue inserts
+  queries.sql             Catalogue exercises and image update
 docs/screenshots/         Milestone screenshots
 docs/demos/               Milestone walkthroughs
 src/
