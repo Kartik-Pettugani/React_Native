@@ -2,6 +2,50 @@
 
 CampusStore is an Expo and React Native app for browsing campus essentials. It includes four categories and eight sample products. Prices are in rupees, and the app bundles its photos with the catalog.
 
+## Assignment 6 · PostgreSQL schema
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 6 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-6) · [42-second SQL walkthrough](docs/demos/assignment-6.mp4)
+
+Assignment 6 adds the [catalogue schema](database/schema.sql) and [verification script](database/verify.sql) for Supabase. Home, Explore and the product grid still use the A5 local arrays. The [environment template](.env.example) contains blank values for the later Expo integration.
+
+One category can have many products. For example, Oat Cookies and Masala Roasted Chana can both reference the ID of Study Break Snacks. Each product must have exactly one existing category. PostgreSQL rejects deletion of a category while products reference it.
+
+| Table | Columns and constraints |
+| --- | --- |
+| `public.category` | Generated numeric primary key `id`, unique required `name`, required `image` URL and `created_at` defaulting to the current time |
+| `public.products` | Generated numeric primary key `id`, required `category_id` referencing `category.id`, required `name`, `image` URL, text `quantity` and nonnegative `numeric(10,2)` price |
+
+### Set up and verify Supabase
+
+Open the CampusStore development project. In SQL Editor, check whether the catalogue tables already exist.
+
+```sql
+select to_regclass('public.category') as category_table,
+       to_regclass('public.products') as products_table;
+```
+
+1. In Data API settings, enable the Data API, keep `public` in the exposed schemas and turn off **Automatically expose new tables** where available. Enable automatic RLS if offered.
+2. If both query results are null, run [schema.sql](database/schema.sql) once. If either table already exists, skip creation and inspect the existing definitions in Table Editor. Check the identity keys, the foreign key and both row-level security (RLS) indicators.
+3. Once both tables are present, run [verify.sql](database/verify.sql) as a complete script. It inserts a temporary category and a zero-price product, checks the generated IDs and timestamp, then tests each expected rejection. An unexpected success raises an error. The transaction rolls back the test rows. Identity values can advance, so later inserts should use the generated IDs.
+4. Compare the two result rows with the recorded values below. Check the Data API switch separately in the dashboard.
+
+### Supabase verification results
+
+The hosted PostgreSQL results matched the Supabase SQL Editor output. Both tables use generated primary keys and have row-level security enabled. The query found zero direct grants to `PUBLIC`, `anon` or `authenticated` and zero policies on either table.
+
+| Table | ID generation | ID is primary key | Required columns | RLS enabled | Client grants | Policies |
+| --- | --- | --- | ---: | --- | ---: | ---: |
+| category | ALWAYS | true | 4 | true | 0 | 0 |
+| products | ALWAYS | true | 6 | true | 0 | 0 |
+
+### Constraint checks
+
+The hosted constraint definitions confirm unique category names, HTTP or HTTPS image URLs, a nonnegative price check that rejects `NaN`, and `ON DELETE RESTRICT` on the category reference. Both tables contained zero rows after verification. Seeding starts in Assignment 7.
+
+| Product schema excerpt | Formatted hosted query results |
+| --- | --- |
+| [![Product table and category reference](docs/screenshots/assignment-6/product-schema.png)](docs/screenshots/assignment-6/product-schema.png) | [![Supabase identity, RLS, grants and row counts](docs/screenshots/assignment-6/hosted-checks.png)](docs/screenshots/assignment-6/hosted-checks.png) |
+
 ## Run the app
 
 From the repository root, run the following with Node.js 22.13 or a compatible newer release.
@@ -22,13 +66,17 @@ Tapping a category in either tab opens `/category/[id]` in the root Stack. For e
 
 ## Project structure
 
-The assignment files are under `campus-app/`.
+The Expo project and [database scripts](database/) share the `campus-app/` directory. Paths below are relative to that directory.
 
 ```text
 assets/
   categories/             Bundled category photos
   products/               Bundled product photos
+database/
+  schema.sql              Tables, constraints and access controls
+  verify.sql              Rollback tests and schema inspection
 docs/screenshots/         Milestone screenshots
+docs/demos/               Milestone walkthroughs
 src/
   app/
     _layout.tsx           Root Stack
@@ -44,6 +92,10 @@ src/
   data/
     categories.ts
     products.ts
+.env.example              Blank Expo configuration
+.gitignore
+package.json
+README.md
 ```
 
 ## TypeScript models
