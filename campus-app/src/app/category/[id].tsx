@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase } from '../../../utils/supabase';
@@ -13,17 +14,10 @@ type CategoryResult =
   | { id: string; status: 'missing' }
   | { id: string; status: 'ready'; category: Category; products: Product[] };
 
-function showCartAlert(product: Product) {
-  const message = 'Cart is coming soon.';
-  if (Platform.OS === 'web') {
-    window.alert(`${product.name}\n${message}`);
-    return;
-  }
-  Alert.alert(product.name, message);
-}
-
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { cartItems } = useCart();
+  const cartCount = cartItems.reduce((total, item) => total + item.count, 0);
   const [result, setResult] = useState<CategoryResult | null>(null);
 
   useEffect(() => {
@@ -101,7 +95,7 @@ export default function CategoryScreen() {
           keyExtractor={(item) => item?.id ?? 'layout-spacer'}
           renderItem={({ item }) => (
             <View style={styles.cell}>
-              {item && <ProductCard product={item} onAdd={showCartAlert} />}
+              {item && <ProductCard product={item} />}
             </View>
           )}
           numColumns={2}
@@ -110,9 +104,14 @@ export default function CategoryScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               <Text accessibilityRole="header" style={styles.heading}>{category.name}</Text>
-              <Text style={styles.description}>
-                {products.length} {products.length === 1 ? 'product' : 'products'}
-              </Text>
+              <View style={styles.counts}>
+                <Text style={styles.description}>
+                  {products.length} {products.length === 1 ? 'product' : 'products'}
+                </Text>
+                <Text style={styles.cartCount} accessibilityLiveRegion="polite">
+                  Cart · {cartCount} {cartCount === 1 ? 'item' : 'items'}
+                </Text>
+              </View>
             </View>
           }
           ListEmptyComponent={
@@ -159,6 +158,22 @@ const styles = StyleSheet.create({
   header: {
     gap: 4,
     paddingBottom: 6,
+  },
+  counts: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  cartCount: {
+    color: '#183E32',
+    backgroundColor: '#E8C773',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 14,
+    fontSize: 14,
+    fontWeight: '600',
   },
   row: {
     gap: 12,

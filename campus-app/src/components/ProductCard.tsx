@@ -1,16 +1,24 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;
-  onAdd: (product: Product) => void;
 };
 
-export default function ProductCard({ product, onAdd }: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
+  const { addToCart, getProductCount } = useCart();
+  const count = getProductCount(product.id);
+
   return (
     <View style={styles.card}>
       <Image source={{ uri: product.image }} resizeMode="cover" style={styles.image} />
+      {count > 0 && (
+        <Text style={styles.inCart} accessibilityLabel={`${product.name}, ${count} in cart`}>
+          {count} in cart
+        </Text>
+      )}
       <View style={styles.details}>
         <Text numberOfLines={2} style={styles.name}>{product.name}</Text>
         <Text style={styles.quantity}>{product.quantity}</Text>
@@ -19,7 +27,7 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Add ${product.name}`}
-            onPress={() => onAdd(product)}
+            onPress={() => addToCart(product)}
             style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
             <Text style={styles.addLabel}>ADD</Text>
           </Pressable>
@@ -43,6 +51,18 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 'auto',
     aspectRatio: 1,
+  },
+  inCart: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    backgroundColor: '#183E32',
+    color: '#FFFCF2',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    fontSize: 13,
+    fontWeight: '600',
   },
   details: {
     flex: 1,

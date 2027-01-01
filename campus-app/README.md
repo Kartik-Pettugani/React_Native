@@ -1,6 +1,35 @@
 # CampusStore
 
-CampusStore is a read-only campus catalogue built with Expo, React Native and Supabase. Home, Explore and category details all read from the database. Prices are in rupees. ADD displays a product-specific alert.
+CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. ADD puts a product in an in-memory cart shared across screens. Cart actions never write to Supabase.
+
+## Assignment 11 · Shared cart
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 11 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-11) · [Cart demo](docs/demos/assignment-11.mp4) · [Setup](#setup)
+
+The [root layout](src/app/_layout.tsx) wraps the Stack in one [CartProvider](src/context/CartContext.tsx). Navigating to another category leaves that provider mounted. A full reload starts with an empty cart because the provider keeps the rows in memory only.
+
+- Each [CartItem](src/types/cart.ts) holds a product and a selected count. If a flask is labelled “500 ml”, adding it twice leaves the label unchanged and sets the count to 2.
+- `addToCart(product)` uses the latest state and the normalized product ID. It appends a new row or replaces the matching row with an incremented copy. Two products can share a display name and have different counts.
+- [ProductCard](src/components/ProductCard.tsx) reads `getProductCount(product.id)` through `useCart()`. The card shows how many units of that product are selected. The temporary gold label on each category screen sums units across the entire cart.
+
+### Acceptance results
+
+| Test | Observed result |
+| --- | --- |
+| Start with an empty provider and look up an unknown ID | Zero rows and count 0 |
+| Add a ₹50 notebook twice using two objects with the same ID | One row with count 2. The previous state remained unchanged. |
+| Add a notebook with the same name and a different ID | Two independent rows with counts 2 and 1 |
+| Add five more units of the first notebook in one batch | Counts 7 and 1. Package quantity stayed unchanged. |
+| Add Oat Cookies twice, switch categories, add an Insulated Steel Flask, then return through Explore | Cart count 3, cookies 2, flask 1. No request was triggered by ADD. |
+| Open all six categories, navigate Back and reload | Counts survived navigation without provider errors. A full reload reset the count to 0. |
+
+The ₹50 notebook was isolated test data for the React provider. The catalogue still lists the Ruled Spiral Notebook at ₹85. Expo web checks at 320 and 390 pixels used replayed Supabase rows and local copies of images because outbound HTTPS was unavailable. The app uses the existing live client. TypeScript and the Android, iOS and web exports passed. Expo lint could not download its missing configuration.
+
+| Adding a flask after two cookie packs | Returning to snacks through Explore |
+| --- | --- |
+| <img src="docs/screenshots/assignment-11/two-categories.png" width="245" alt="One flask selected with three units in the shared cart"> | <img src="docs/screenshots/assignment-11/returned.png" width="245" alt="Two packs of Oat Cookies selected with the cart still at three units"> |
+
+**AI assistance.** The prompt “now complete A11” was used with the assignment brief to implement the provider, connect ADD and test identity, immutable updates and navigation. The results are recorded above.
 
 ## Assignment 10 · Live product catalogue
 
@@ -194,7 +223,7 @@ Use Expo Go compatible with Expo SDK 58. Connect the phone and computer to the s
 
 Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The preview displays the trimmed query and leaves the category grid visible. Explore provides a directory of the same categories.
 
-Tapping a category in either tab opens `/category/[id]` in the root Stack. For example, `/category/4` opens Study Break Snacks in the development project. Routes now use numeric database IDs. The screen displays the title and count above a two-column `FlatList`. Each ADD button passes its product to the alert callback. Back returns to the originating tab. A direct category link has Home as its Back destination.
+Tapping a category in either tab opens `/category/[id]` in the root Stack. For example, `/category/4` opens Study Break Snacks in the development project. Routes use numeric database IDs. The screen displays the title, product count and cart count above a two-column `FlatList`. ADD updates the shared cart. Back returns to the originating tab. A direct category link has Home as its Back destination.
 
 ## Project structure
 
@@ -216,7 +245,7 @@ docs/screenshots/         Milestone screenshots
 docs/demos/               Milestone walkthroughs
 src/
   app/
-    _layout.tsx           Root Stack
+    _layout.tsx           CartProvider and root Stack
     (tabs)/
       _layout.tsx         Native tab navigator
       index.tsx           Home
@@ -226,9 +255,12 @@ src/
   components/
     CategoryCard.tsx
     ProductCard.tsx
+  context/
+    CartContext.tsx       Shared cart state, actions and useCart
   data/
     loadCategories.ts     Shared category request and cleanup
   types/
+    cart.ts               CartItem with product and count
     category.ts           Category model
     product.ts            Product model
 utils/
@@ -256,6 +288,11 @@ type Product = {
   quantity: string;
   image: string;
 };
+
+type CartItem = {
+  product: Product;
+  count: number;
+};
 ```
 
 IDs are normalized to strings for routing and list keys. Each `Product.category_id` refers to `Category.id`. The reusable card displays the HTTPS image, quantity and numeric price in rupees.
@@ -266,7 +303,7 @@ IDs are normalized to strings for routing and list keys. Each `Product.category_
 | --- | --- |
 | On Home, choose Old Campus and type `notebook`. Try spaces alone, then tap Clear search. | The campus selection changes. A nonblank query shows a trimmed preview. Spaces keep Clear search available. Clearing restores the placeholder. |
 | Open each category and compare the product names and counts against the database. | Lecture Stationery 5, Study Break Snacks 3, Refill Bottles 2, Hostel Room Essentials 2, Study Gear 3 and Lab Supplies 0 in the development project. |
-| Open Study Break Snacks on a narrow phone and tap ADD on Oat Cookies. | Peanut Chikki occupies half the last row. The header reads “3 products.” The alert names Oat Cookies and says “Cart is coming soon.” |
+| With an empty cart, open Study Break Snacks and tap ADD twice on Oat Cookies. | The header still reads “3 products.” The cart shows two items and Oat Cookies shows “2 in cart.” Peanut Chikki occupies half the last row. |
 | Open a category from Home, go Back, and repeat from Explore. | The detail screen opens above the tabs. Back returns to the tab used to open it. Home retains its campus selection and search text. |
 | Open Lab Supplies at `/category/13`. | The title is Lab Supplies, the count is “0 products,” and the list explains that no products are listed yet. |
 | Open `/category/999` directly. | The header is “Category.” The body shows “Category not found” and directions back to Home. |
