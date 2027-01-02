@@ -1,5 +1,7 @@
+import type { AuthError } from '@supabase/supabase-js';
+import { useNavigation, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text,
   TextInput, View, type TextInputProps,
@@ -9,11 +11,35 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   validateAccount, type AccountFields, type AccountMode, type FieldErrors,
 } from '@/utils/accountValidation';
+import { supabase } from '../../utils/supabase';
 
 const modes = [
   { id: 'signup', label: 'Sign up' },
   { id: 'signin', label: 'Sign in' },
 ] as const;
+
+const connectionError = 'Could not reach the account service. Check your connection and try again.';
+
+function authMessage(error: AuthError) {
+  if (error.name === 'AuthRetryableFetchError' || error.status === 0) return connectionError;
+  if (error.status === 429) return 'Too many attempts. Wait a moment and try again.';
+
+  switch (error.code) {
+    case 'invalid_credentials':
+      return 'Incorrect email or password. Try again.';
+    case 'email_not_confirmed':
+      return 'Confirm your email before signing in.';
+    case 'user_already_exists':
+    case 'email_exists':
+      return 'Try signing in with this email instead.';
+    case 'weak_password':
+      return 'Choose a stronger password and try again.';
+    case 'email_address_invalid':
+      return 'Check your email address and try again.';
+    default:
+      return 'Could not complete your request. Check your details and try again.';
+  }
+}
 
 function Field({ label, error, ...input }: TextInputProps & { label: string; error?: string }) {
   const [focused, setFocused] = useState(false);
@@ -43,22 +69,26 @@ function Field({ label, error, ...input }: TextInputProps & { label: string; err
 }
 
 export default function SignupScreen() {
+  const router = useRouter();
+  const navigation = useNavigation();
   const headerHeight = useHeaderHeight();
   const [mode, setMode] = useState<AccountMode>('signup');
   const [fields, setFields] = useState<AccountFields>({
     name: '', email: '', password: '', confirmation: '',
   });
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [validated, setValidated] = useState(false);
+  const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
+  const submitting = useRef(false);
   const signingUp = mode === 'signup';
 
   function switchMode(next: AccountMode) {
-    if (next === mode) return;
+    if (next === mode || submitting.current) return;
     Keyboard.dismiss();
     setMode(next);
     setFields((current) => ({ ...current, password: '', confirmation: '' }));
     setErrors({});
-    setValidated(false);
+    setMessage('');
   }
 
   function change(field: keyof AccountFields, value: string) {
@@ -69,17 +99,53 @@ export default function SignupScreen() {
       if (field === 'password') delete next.confirmation;
       return next;
     });
-    setValidated(false);
+    setMessage('');
   }
 
-  function submit() {
+  async function submit() {
+    // A second tap or keyboard submission can arrive before the disabled state renders.
+    if (submitting.current) return;
     Keyboard.dismiss();
+    setMessage('');
     const cleaned = { ...fields, name: fields.name.trim(), email: fields.email.trim() };
     const issues = validateAccount(mode, cleaned);
-    const valid = Object.keys(issues).length === 0;
-    setFields(valid ? { ...cleaned, password: '', confirmation: '' } : cleaned);
+    setFields(cleaned);
     setErrors(issues);
-    setValidated(valid);
+    if (Object.keys(issues).length > 0) return;
+    if (!supabase) {
+      setMessage('Accounts are unavailable. Check the Supabase configuration.');
+      return;
+    }
+
+    submitting.current = true;
+    setPending(true);
+    try {
+      const { name, email, password } = cleaned;
+      const { data, error } = signingUp
+        ? await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })
+        : await supabase.auth.signInWithPassword({ email, password });
+
+      if (!navigation.isFocused()) return;
+      if (error) {
+        setMessage(authMessage(error));
+        return;
+      }
+
+      setFields((current) => ({ ...current, password: '', confirmation: '' }));
+      if (!data.session) {
+        setMessage(signingUp
+          ? 'Check your email for a confirmation link, then sign in.'
+          : 'No session was started. Please sign in again.');
+        return;
+      }
+
+      router.replace('/profile');
+    } catch {
+      if (navigation.isFocused()) setMessage(connectionError);
+    } finally {
+      submitting.current = false;
+      if (navigation.isFocused()) setPending(false);
+    }
   }
 
   return (
@@ -96,6 +162,7 @@ export default function SignupScreen() {
                 accessibilityRole="radio"
                 accessibilityLabel={label}
                 aria-checked={mode === id}
+                disabled={pending}
                 onPress={() => switchMode(id)}
                 style={[styles.mode, mode === id && styles.selected]}>
                 <Text style={[styles.modeLabel, mode === id && styles.selectedLabel]}>{label}</Text>
@@ -106,11 +173,14 @@ export default function SignupScreen() {
             <Text accessibilityRole="header" style={styles.heading}>
               {signingUp ? 'Create an account' : 'Welcome back'}
             </Text>
-            <Text style={styles.note}>This preview checks your details on this device only.</Text>
+            <Text style={styles.note}>
+              {signingUp ? 'Enter your details to join CampusStore.' : 'Sign in with your CampusStore email and password.'}
+            </Text>
           </View>
           {signingUp && (
             <Field
               label="Full name"
+              editable={!pending}
               autoCapitalize="words"
               autoComplete="name"
               placeholder="Your full name"
@@ -121,6 +191,7 @@ export default function SignupScreen() {
           )}
           <Field
             label="Email"
+            editable={!pending}
             keyboardType="email-address"
             autoComplete="email"
             placeholder="name@example.com"
@@ -130,6 +201,7 @@ export default function SignupScreen() {
           />
           <Field
             label="Password"
+            editable={!pending}
             secureTextEntry
             autoComplete="off"
             placeholder={signingUp ? 'At least 8 characters' : 'Enter your password'}
@@ -141,6 +213,7 @@ export default function SignupScreen() {
           {signingUp && (
             <Field
               label="Confirm password"
+              editable={!pending}
               secureTextEntry
               autoComplete="off"
               placeholder="Repeat your password"
@@ -152,18 +225,22 @@ export default function SignupScreen() {
           )}
         </ScrollView>
         <View style={styles.footer}>
-          {validated && (
-            <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.success}>
-              {signingUp
-                ? 'Sign-up details are valid. No account was created.'
-                : 'Sign-in details are valid. You are still signed out.'}
+          {message !== '' && (
+            <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.message}>
+              {message}
             </Text>
           )}
           <Pressable
             accessibilityRole="button"
+            accessibilityState={{ busy: pending, disabled: pending }}
+            disabled={pending}
             onPress={submit}
-            style={({ pressed }) => [styles.submit, pressed && styles.pressed]}>
-            <Text style={styles.submitLabel}>Check details</Text>
+            style={({ pressed }) => [styles.submit, (pressed || pending) && styles.pressed]}>
+            <Text accessibilityLiveRegion="polite" style={styles.submitLabel}>
+              {pending
+                ? (signingUp ? 'Creating account…' : 'Signing in…')
+                : (signingUp ? 'Create account' : 'Sign in')}
+            </Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -200,7 +277,7 @@ const styles = StyleSheet.create({
   invalid: { borderColor: '#983F30' },
   error: { color: '#983F30', fontSize: 14, lineHeight: 19 },
   footer: { paddingHorizontal: 20, paddingVertical: 14, gap: 12 },
-  success: { backgroundColor: '#E5EDDF', color: '#183E32', padding: 14, borderRadius: 12, fontSize: 16 },
+  message: { backgroundColor: '#F7EACB', color: '#523B16', padding: 14, borderRadius: 12, fontSize: 16 },
   submit: { backgroundColor: '#183E32', borderRadius: 14, minHeight: 52, justifyContent: 'center' },
   pressed: { backgroundColor: '#315C48' },
   submitLabel: { color: '#FFFCF2', textAlign: 'center', fontSize: 17, fontWeight: '700' },

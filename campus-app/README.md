@@ -2,11 +2,45 @@
 
 CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Tap **View Cart** on Home or a category screen to review and edit the basket. The cart stays in memory for the current session.
 
+## Assignment 17 · Supabase Auth
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 17 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-17) · [Auth demo](docs/demos/assignment-17.mp4) · [Setup](#setup)
+
+Open **Account** on Home and choose **Sign up** or **Sign in**. Browsing and editing the cart remain available to guests. The [form](src/app/signup.tsx) validates locally before using the existing [Supabase client](utils/supabase.ts). Signup sends the trimmed name as `options.data.full_name` through `signUp`. Returning users use `signInWithPassword`. The app sends passwords unchanged to Auth and never stores them in catalogue tables.
+
+The form locks during a request. A user record alone does not open Profile. A session replaces the form with the [A17 profile placeholder](src/app/profile.tsx), which checks the in-memory session before showing a signed-in message. A full reload resets that session. Profile details and native persistence belong to A18 and A19.
+
+### A17 acceptance results
+
+The screenshots and demo show the Expo web app using the installed Supabase SDK with **simulated Auth responses** in the test browser. The app itself uses the configured project. No real credentials were used in the recording.
+
+| Check | Observed result |
+| --- | --- |
+| Submit invalid fields, then send six rapid signup presses with valid details | Invalid input sent no request. Six presses sent one signup request with the trimmed email and full name. The inputs and mode switch were disabled until the response arrived. |
+| Return a signup session or a successful password sign-in | Both opened Profile. Back after signup returned to Home. A fresh guest visit to `/profile` redirected to the form. |
+| Return a signup user without a session | The form cleared both passwords and displayed an email confirmation prompt. It stayed on `/signup`. |
+| Reject sign-in, interrupt the network or return a rate limit | The form displayed the corresponding error without navigating. A later successful retry opened Profile. |
+| Press Back while a response is pending | Home stayed visible after the response arrived. |
+| Build without the public Supabase configuration | The form reported missing configuration and made no Auth request. A direct Profile visit returned to the form. |
+| Check hosted account creation and immediate session | **Pending.** The test environment could not reach the hosted Auth endpoint. The controlled tests do not establish that an account appeared in the dashboard. |
+
+To verify the last row, use a separate development project configured for immediate sessions and a disposable address you control. Submit **Create account**, check **Authentication → Users** in Supabase and confirm Profile opens. Reload, then sign in with the same account. If the project requires confirmation, confirm the email before signing in. Leave production settings unchanged and redact identifiers in any evidence.
+
+TypeScript and the Android, iOS and web exports passed. The test browser detected no test passwords or session tokens in console output. Expo lint could not download its missing configuration.
+
+| Signup in progress | Email confirmation required |
+| --- | --- |
+| <img src="docs/screenshots/assignment-17/progress.png" width="230" alt="Signup disabled while waiting for Auth"> | <img src="docs/screenshots/assignment-17/pending.png" width="230" alt="Confirmation prompt with empty password fields"> |
+| Rejected sign-in | Profile after a session |
+| <img src="docs/screenshots/assignment-17/wrong.png" width="230" alt="Invalid credentials message on the form"> | <img src="docs/screenshots/assignment-17/profile.png" width="230" alt="Signed-in profile placeholder"> |
+
+**AI assistance.** The prompt “implement A17” guided the Auth integration and review of duplicate submissions. A synchronous request guard covers the gap before the disabled button renders. A delayed-response test verified the guard.
+
 ## Assignment 16 · Mobile account form
 
 [Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 16 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-16) · [Form demo](docs/demos/assignment-16.mp4) · [Setup](#setup)
 
-Tap the account icon beside **CampusStore** on Home to open the [account form](src/app/signup.tsx). Switch between **Sign up** and **Sign in**, then tap **Check details**. A16 validates locally. It creates no account, sends no credentials and leaves the student signed out. Use example data for this preview.
+At the A16 tag, **Check details** validated the form locally and left the student signed out. A17 replaces that preview with Supabase Auth.
 
 | Mode | Conditions for a valid submission |
 | --- | --- |
@@ -378,7 +412,7 @@ Use Expo Go compatible with Expo SDK 58. Connect the phone and computer to the s
 
 ## Navigation flow
 
-The Home account button opens `/signup` on the root Stack. Back returns to Home with the current basket. Guest browsing and cart controls remain available without completing the form.
+The Home account button opens `/signup` on the root Stack. A successful session replaces the form with `/profile`. Back returns to Home with the current basket. Guest browsing and cart controls remain available without completing the form.
 
 Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The preview displays the trimmed query and leaves the category grid visible. Explore provides a directory of the same categories.
 
@@ -406,7 +440,8 @@ src/
   app/
     _layout.tsx           CartProvider and root Stack
     cart.tsx              Editable cart, clear confirmation and empty state
-    signup.tsx            Sign-up and sign-in form with local validation
+    signup.tsx            Sign-up and sign-in with Supabase Auth
+    profile.tsx           A17 session-gated placeholder
     (tabs)/
       _layout.tsx         Native tab navigator
       index.tsx           Home
@@ -431,7 +466,7 @@ src/
     accountValidation.ts  Required fields, email format and password checks
     cartFormatting.ts     Rupee prices and item counts
 utils/
-  supabase.ts             Guest Supabase client
+  supabase.ts             Shared catalogue and Auth client
 .env.example              Blank Expo configuration
 .gitignore
 package.json
