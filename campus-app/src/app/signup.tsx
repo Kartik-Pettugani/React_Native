@@ -1,5 +1,5 @@
 import type { AuthError } from '@supabase/supabase-js';
-import { useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, useState } from 'react';
 import {
@@ -72,7 +72,8 @@ export default function SignupScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const headerHeight = useHeaderHeight();
-  const [mode, setMode] = useState<AccountMode>('signup');
+  const { mode: initialMode } = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<AccountMode>(initialMode === 'signin' ? 'signin' : 'signup');
   const [fields, setFields] = useState<AccountFields>({
     name: '', email: '', password: '', confirmation: '',
   });

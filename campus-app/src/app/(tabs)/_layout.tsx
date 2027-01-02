@@ -1,5 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
+import { useEffect, useState, type PropsWithChildren } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
@@ -30,7 +31,19 @@ export default function AppTabs() {
     </NativeTabs>
   );
 
-  return Platform.OS === 'web' ? <View style={styles.webTabs}>{tabs}</View> : tabs;
+  return Platform.OS === 'web' ? <WebTabs>{tabs}</WebTabs> : tabs;
+}
+
+function WebTabs({ children }: PropsWithChildren) {
+  // Mount the web navigator after hydration so its generated tab IDs and theme agree.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  return (
+    <View style={styles.webTabs}>
+      {mounted ? children : <ActivityIndicator accessibilityLabel="Loading tabs" color="#183E32" />}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

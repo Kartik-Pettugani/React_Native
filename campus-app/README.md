@@ -2,13 +2,51 @@
 
 CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Tap **View Cart** on Home or a category screen to review and edit the basket. The cart stays in memory for the current session.
 
+## Assignment 18 · Protected profile
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 18 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-18) · [Profile demo](docs/demos/assignment-18.mp4) · [Setup](#setup)
+
+Tap **Account** on Home. The [profile screen](src/app/profile.tsx) shows a loading indicator while the [profile loader](src/data/loadProfile.ts) checks the current session. Guests go to the account form. After signing in, use **Back to Home** to return to the catalogue with the same basket.
+
+1. `getSession()` checks whether the client has a session. A missing session redirects to `/signup` without requesting a user record.
+2. `getUser()` requests the current user from Supabase Auth. The app checks the returned ID against the session and displays only the confirmed record's details.
+3. The screen shows initials, full name, email and the account creation date. If the name is missing, the avatar uses the first letter of the email. An unavailable date has its own label.
+4. An invalid session offers **Sign in**. A failed connection offers **Retry**. Leaving the screen cancels UI updates from that request.
+
+The full name comes from editable `user_metadata.full_name` and is used only for display. Database access still depends on Supabase permissions and row-level security. Sessions remain in memory through A18, so a full reload requires signing in again.
+
+### A18 acceptance results
+
+| Check | Observed result |
+| --- | --- |
+| Open Account and a direct `/profile` link as a guest | Both opened the account form. A browser observer detected no profile details during the redirects. Signup without a session also kept the profile closed. |
+| Sign in and delay the user request | Only the loading message appeared while waiting. The name, initials, email and date came from the user response, which deliberately differed from the sign-in data. |
+| Return to Home and reopen Account | The selected snack remained in the basket. Reopening Profile fetched the user again. |
+| Omit the name and creation date at 320 pixels wide | The screen showed the email initial, “Name unavailable” and “Date unavailable”. A malformed name and missing email also displayed safe fallbacks. |
+| Reject the session or return an unrelated user ID | Neither case showed private details. Sign in opened the two-field form. Signing in again with a valid session recovered the profile. |
+| Interrupt the user request, reconnect and tap Retry | The previous identity was absent during the error. The next response supplied the updated name and initials. |
+| Leave while loading, then release the response | Home stayed visible. A later visit fetched the profile again. |
+| Build without Supabase configuration | The configuration message and Back to Home appeared. No Auth request was made. |
+
+The Expo web tests and demo used the installed Supabase SDK with simulated Auth responses and fictional identities. The hosted endpoint was unreachable from the test environment, so live A18 verification remains open. TypeScript and the Android, iOS and web exports passed. Expo lint could not download its missing configuration.
+
+To verify on a device, sign in with a development account, compare Profile with its Supabase Auth details and return Home. Disconnect before reopening Account. Restore connectivity and tap **Retry**. Redact personal information in any screenshots.
+
+| Verified response | Missing name and date |
+| --- | --- |
+| <img src="docs/screenshots/assignment-18/profile.png" width="230" alt="Profile with sample initials, name, email and account date"> | <img src="docs/screenshots/assignment-18/fallback.png" width="230" alt="Email initial with missing name and date labels"> |
+| Connection failure | Invalid session |
+| <img src="docs/screenshots/assignment-18/offline.png" width="230" alt="Connection error and Retry action without account details"> | <img src="docs/screenshots/assignment-18/invalid.png" width="230" alt="Rejected session with a Sign in button"> |
+
+**AI assistance.** The request to complete A18 guided the profile implementation and tests. Using different names in the sign-in and user responses verified that the app reads the current user record.
+
 ## Assignment 17 · Supabase Auth
 
 [Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 17 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-17) · [Auth demo](docs/demos/assignment-17.mp4) · [Setup](#setup)
 
 Open **Account** on Home and choose **Sign up** or **Sign in**. Browsing and editing the cart remain available to guests. The [form](src/app/signup.tsx) validates locally before using the existing [Supabase client](utils/supabase.ts). Signup sends the trimmed name as `options.data.full_name` through `signUp`. Returning users use `signInWithPassword`. The app sends passwords unchanged to Auth and never stores them in catalogue tables.
 
-The form locks during a request. A user record alone does not open Profile. A session replaces the form with the [A17 profile placeholder](src/app/profile.tsx), which checks the in-memory session before showing a signed-in message. A full reload resets that session. Profile details and native persistence belong to A18 and A19.
+The form locks during a request. A user record alone does not open Profile. At the A17 tag, a session replaced the form with a temporary signed-in message. A18 adds the verified account details.
 
 ### A17 acceptance results
 
@@ -22,9 +60,9 @@ The screenshots and demo show the Expo web app using the installed Supabase SDK 
 | Reject sign-in, interrupt the network or return a rate limit | The form displayed the corresponding error without navigating. A later successful retry opened Profile. |
 | Press Back while a response is pending | Home stayed visible after the response arrived. |
 | Build without the public Supabase configuration | The form reported missing configuration and made no Auth request. A direct Profile visit returned to the form. |
-| Check hosted account creation and immediate session | **Pending.** The test environment could not reach the hosted Auth endpoint. The controlled tests do not establish that an account appeared in the dashboard. |
+| Check hosted account creation and immediate session | Manual checks were reported complete before A18. Individual dashboard and confirmation outcomes were not recorded. |
 
-To verify the last row, use a separate development project configured for immediate sessions and a disposable address you control. Submit **Create account**, check **Authentication → Users** in Supabase and confirm Profile opens. Reload, then sign in with the same account. If the project requires confirmation, confirm the email before signing in. Leave production settings unchanged and redact identifiers in any evidence.
+To repeat the hosted check, use a separate development project configured for immediate sessions and a disposable address you control. Submit **Create account**, check **Authentication → Users** in Supabase and confirm Profile opens. Reload, then sign in with the same account. If the project requires confirmation, confirm the email before signing in. Leave production settings unchanged and redact identifiers in any evidence.
 
 TypeScript and the Android, iOS and web exports passed. The test browser detected no test passwords or session tokens in console output. Expo lint could not download its missing configuration.
 
@@ -412,7 +450,7 @@ Use Expo Go compatible with Expo SDK 58. Connect the phone and computer to the s
 
 ## Navigation flow
 
-The Home account button opens `/signup` on the root Stack. A successful session replaces the form with `/profile`. Back returns to Home with the current basket. Guest browsing and cart controls remain available without completing the form.
+The Home account button opens `/profile` on the root Stack. Guests are redirected to `/signup`. A successful session replaces the form with `/profile`. Back returns to Home with the current basket. Guest browsing and cart controls remain available without completing the form.
 
 Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The preview displays the trimmed query and leaves the category grid visible. Explore provides a directory of the same categories.
 
@@ -441,7 +479,7 @@ src/
     _layout.tsx           CartProvider and root Stack
     cart.tsx              Editable cart, clear confirmation and empty state
     signup.tsx            Sign-up and sign-in with Supabase Auth
-    profile.tsx           A17 session-gated placeholder
+    profile.tsx           Protected profile and recovery actions
     (tabs)/
       _layout.tsx         Native tab navigator
       index.tsx           Home
@@ -458,6 +496,7 @@ src/
     CartContext.tsx       Shared cart state, actions and useCart
   data/
     loadCategories.ts     Shared category request and cleanup
+    loadProfile.ts        Session check and server-confirmed account details
   types/
     cart.ts               CartItem with product and count
     category.ts           Category model

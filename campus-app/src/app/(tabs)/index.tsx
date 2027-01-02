@@ -49,8 +49,8 @@ export default function HomeScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Account"
-              accessibilityHint="Open the sign-up and sign-in form"
-              onPress={() => router.navigate('/signup')}
+              accessibilityHint="View your profile or open the account form"
+              onPress={() => router.navigate('/profile')}
               style={({ pressed }) => [styles.account, pressed && styles.accountPressed]}>
               <View style={styles.head} />
               <View style={styles.shoulders} />
