@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import CatalogueRetry from '@/components/CatalogueRetry';
 import FloatingCartBar from '@/components/FloatingCartBar';
 import ProductCard from '@/components/ProductCard';
 import type { Category } from '@/types/category';
@@ -17,6 +18,7 @@ type CategoryResult =
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [result, setResult] = useState<CategoryResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -66,7 +68,7 @@ export default function CategoryScreen() {
         });
       } catch {
         if (active) {
-          setResult({ id, status: 'error', message: 'Check your connection and reopen this category.' });
+          setResult({ id, status: 'error', message: 'Check your connection and try again.' });
         }
       }
     }
@@ -75,7 +77,7 @@ export default function CategoryScreen() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   // Never display the previous route's result while the new effect is starting.
   const current = result?.id === id ? result : null;
@@ -120,6 +122,7 @@ export default function CategoryScreen() {
         <View style={styles.content}>
           <Text accessibilityRole="alert" style={styles.heading}>Could not load category</Text>
           <Text style={styles.description}>{current.message}</Text>
+          {supabase && <CatalogueRetry onPress={() => setAttempt((value) => value + 1)} />}
         </View>
       ) : (
         <View style={styles.content}>

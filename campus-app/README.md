@@ -2,6 +2,101 @@
 
 CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Tap **View Cart** on Home or a category screen to review and edit the basket. The cart stays in memory for the current session.
 
+## Assignment 20 · Integrated CampusStore
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 20 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-20) · [75-second final demo](docs/demos/assignment-20.mp4) · [Screenshots](docs/screenshots/assignment-20/) · [Test matrix](#a20-test-matrix)
+
+Guests can shop before signing in. Open **Study Break Snacks**, add Oat Cookies and Masala Roasted Chana, then open **View Cart**. Increase Oat Cookies to two packs. The ₹70 and ₹30 lines total ₹100. Go back to Home, use **Account** to sign in and choose **Back to Home**. The same three items remain selected. **Account → Sign out** clears them.
+
+### Set up a fresh development project
+
+1. Clone the [repository](https://github.com/Kartik-Pettugani/React_Native) and open `campus-app/`. Use Node.js 22.13 or a compatible newer version, npm and an Expo SDK 58 compatible client.
+2. Create a separate Supabase development project. In its SQL Editor, run [schema.sql](database/schema.sql) once, then [seed.sql](database/seed.sql). In Table Editor add one row to `public.category` named `Lab Supplies` with image `https://placehold.co/600x600/F5F1E7/173D32.png?text=Lab+Supplies`. Leave the generated fields alone. Run section 7 of [queries.sql](database/queries.sql) for the cookie photo.
+3. Run [permissions.sql](database/permissions.sql), then [verify-permissions.sql](database/verify-permissions.sql). Both roles should have SELECT with RLS enabled and all four write flags false. Verify the Data API exposes the public schema and both catalogue tables. On an existing configured project, skip creation and seeding.
+4. Enable email/password sign-in in Supabase Auth. Use two disposable development accounts for testing. If email confirmation is enabled, follow the email link before signing in. A signup without a session leaves the form open.
+5. Copy [.env.example](.env.example) to `.env.local` if absent. Set `EXPO_PUBLIC_SUPABASE_URL` to your project URL and `EXPO_PUBLIC_SUPABASE_KEY` to its publishable key. Only the blank template belongs in Git. Never put a secret key, service-role key, database password or account credentials in these variables.
+6. Run the commands below from `campus-app/`. Connect the computer and phone to the same Wi-Fi, scan the QR code in Expo Go and check that Home shows six categories. Restart Expo after changing environment variables.
+
+```sh
+npm ci
+npx tsc --noEmit
+npx expo start --clear
+```
+
+### Schema, navigation and state
+
+| Data | Where it lives | Access and lifetime |
+| --- | --- | --- |
+| `category` | Public table with generated `id`, unique `name`, `image` and `created_at` | Both client roles can read rows. A category may have no products. |
+| `products` | Generated `id`, `category_id` referencing `category.id`, `name`, `image`, `quantity` and nonnegative `price` | Read-only for both roles. Quantity describes a pack. The cart tracks the number of packs. |
+| Identity and session | Supabase Auth, with the SDK's AsyncStorage adapter on native | The SDK stores the native session. Web keeps it in memory. Name metadata is for display only. |
+| Basket | Root `CartProvider` in memory | Shared across screens. Totals use integer paise. Sign-out, account changes and cold restarts clear it. |
+
+```mermaid
+flowchart TD
+  Home[Home] --> Category[Category]
+  Explore[Explore] --> Category
+  Category -->|Add or edit| Basket[Shared basket]
+  Home -->|View Cart| Cart[Cart]
+  Category -->|View Cart| Cart
+  Cart <-->|Read and edit| Basket
+  Home -->|Account| Guard{Session present?}
+  Guard -->|No| Form[Sign up or sign in]
+  Form -->|No session or error| Form
+  Form -->|Session| Guard
+  Guard -->|Yes| Verify{User verified?}
+  Verify -->|Yes| Profile[Profile]
+  Verify -->|Invalid| Form
+  Verify -->|Offline, retry| Guard
+  Profile -->|Return with basket| Home
+  Profile -->|Local sign-out| Clear[Clear basket and identity]
+  Clear --> Form
+```
+
+[Profile](src/app/profile.tsx) checks `getSession()` and then [verifies the user](src/data/loadProfile.ts) with `getUser()`. A missing session redirects to the form. An invalid identity offers Sign in, and a connection error offers Retry. A successful request displays the confirmed user. Returning to Profile repeats the check. Database grants and RLS enforce access independently of navigation.
+
+### A20 test matrix
+
+The SQL checks ran against the hosted development database. Chromium ran the exported Expo web app at 390 × 844 and 320 × 650. The browser tests and video used the real SDK with intercepted HTTP responses, a snapshot of the hosted catalogue, local photos and fictional identities. No live credentials were used for the browser runs.
+
+| Test | Observed result |
+| --- | --- |
+| Clean installation and builds | An isolated `npm ci --offline` installed 580 packages from cache. `npx tsc --noEmit` passed in the workspace and the local TypeScript compiler passed in the clean copy. Expo exported Android, iOS and web. |
+| Hosted reads and attempted writes | Under both `anon` and `authenticated`, counts were 6 categories and 15 products. Each table had one SELECT policy and RLS enabled. Both roles lacked INSERT, UPDATE, DELETE and TRUNCATE. Planning a product UPDATE with `EXPLAIN` returned SQLSTATE `42501` for each role without executing a write. |
+| [Missing configuration](docs/screenshots/assignment-20/config.png) | A separate export with both variables absent showed setup messages on Home, category, Profile and account submission. No Auth or catalogue requests were sent. |
+| Offline catalogue and recovery | Home Retry preserved Old Campus and the search text. Explore Retry restored its directory. An interrupted product request kept one ₹35 item. Retry showed loading, restored the list and allowed an increment to ₹70. |
+| [Invalid category](docs/screenshots/assignment-20/notfound.png) and [empty list](docs/screenshots/assignment-20/empty.png) | Both `invalid` and `999999` showed Category not found. Lab Supplies had zero products. An empty category response and an empty cart showed their own messages. Start Shopping returned Home. |
+| Basket through authentication | Totals changed from ₹35 to ₹65 to ₹100, down to ₹65 and back to ₹100. Three items remained on Home and on a [signed-in category read](docs/screenshots/assignment-20/signed.png). |
+| [Invalid credentials](docs/screenshots/assignment-20/invalid.png), [offline Auth](docs/screenshots/assignment-20/offline.png) and [no-session signup](docs/screenshots/assignment-20/pending.png) | Failed sign-in stayed on the form. Signup without a session cleared the passwords and requested confirmation. Offline profile verification hid the identity and Retry restored it after reconnection. |
+| Logout and [second account](docs/screenshots/assignment-20/second.png) | Five taps issued one local logout. Back showed the guest catalogue. A direct Profile link opened the form. Only the second identity appeared and both previously selected products showed ADD. |
+| Restart and app lifecycle | Recreating the SDK with a shared test storage adapter restored the verified identity, then returned a guest after logout. Simulated Android and iOS transitions stopped and resumed refresh. Web reload returned a guest. |
+| Layout and accessibility | At 320 pixels wide, Retry and the cart bar remained separate. Tests located account, product, quantity and cart controls by accessible name. The delayed request hid Retry and showed loading. |
+| Android phone and live Auth | All seven [manual checks in Expo Go](#android-acceptance-run) passed, including session restoration after a full restart and isolation between two accounts. |
+
+| Edit the guest basket | Verified profile | Failed request | After Retry and one increment |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/assignment-20/cart.png" width="190" alt="Two cookie packs and one chana pouch total 100 rupees"> | <img src="docs/screenshots/assignment-20/profile.png" width="190" alt="Fictional first account and Sign out button"> | <img src="docs/screenshots/assignment-20/retry.png" width="160" alt="Retry above the retained 35 rupee basket"> | <img src="docs/screenshots/assignment-20/recovered.png" width="160" alt="Recovered product grid with two cookie packs for 70 rupees"> |
+
+### Android acceptance run
+
+The tester reported **7 of 7 checks passed** on a physical Android phone using Expo Go. The screenshots and demo above come from the separate web run.
+
+| Manual check | Observed result | Status |
+| --- | --- | --- |
+| 1. Guest catalogue | Home and Explore showed six categories. Lab Supplies was empty and Study Break Snacks showed three products. | Pass |
+| 2. Edit the basket | Increasing Oat Cookies to two packs alongside one Masala Roasted Chana brought the total to three items and ₹100. | Pass |
+| 3. Sign in | An incorrect password showed an error. Signing in successfully opened the correct profile and preserved the ₹100 basket. | Pass |
+| 4. Restart Expo Go | After fully closing Expo Go and reopening the same project online, Account showed the same signed-in user and the basket was empty. | Pass |
+| 5. Sign out and go Back | Signing out cleared the newly added item. Back returned to the catalogue. Account opened the account form without revealing the previous profile. | Pass |
+| 6. Switch accounts | Only the second account's details appeared, with an empty basket. | Pass |
+| 7. Recover from an offline request | Opening a category offline showed an error. After reconnecting, Retry restored the products and preserved the basket. | Pass |
+
+### Review and limitations
+
+The prompt was “complete A20”. The accepted review suggestion added [Retry](src/components/CatalogueRetry.tsx) after failed catalogue reads. The interrupted-request test verified that the basket survived. Reloading the entire app was rejected because it discards in-memory selections.
+
+Native AsyncStorage is for this classroom exercise. The app needs a network connection for fresh catalogue reads and user verification. Some images use temporary remote placeholders. Expo lint could not install its missing ESLint dependencies in the restricted test environment. Checkout, orders and payments are outside this milestone.
+
 ## Assignment 19 · Session persistence and logout
 
 [Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 19 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-19) · [45-second logout demo](docs/demos/assignment-19.mp4) · [Setup](#setup)
@@ -14,7 +109,7 @@ Open **Account** on Home to view [Profile](src/app/profile.tsx). On each visit a
 
 ### A19 acceptance results
 
-The browser tests, screenshots and demo used the Expo web app with the Supabase SDK, simulated HTTP responses and fictional accounts. The restart and lifecycle checks used test adapters. Physical device verification remains open.
+The browser tests, screenshots and demo used the Expo web app with the Supabase SDK, simulated HTTP responses and fictional accounts. The A19 restart and lifecycle checks used test adapters.
 
 | Check | Observed result |
 | --- | --- |
@@ -25,7 +120,7 @@ The browser tests, screenshots and demo used the Expo web app with the Supabase 
 | Sign in with a second account | Only the second identity appeared. Oat Cookies showed **ADD**. |
 | Return HTTP 500 during logout | The screen showed an error and hid the identity. Retry found the SDK had removed the session and opened the form. Guest browsing remained available. |
 
-**Android check still to run.** In Expo Go, sign in with a development account, add an item, fully close Expo Go and reopen the same project online. Open Account and verify the same identity and an empty basket. Add an item again, sign out, try Back and a direct Profile link, then sign in with a second account. Verify only the second identity appears and the basket is empty.
+The subsequent [A20 Android run](#android-acceptance-run) confirmed native session persistence, basket reset on restart, logout and account isolation on a physical phone.
 
 <table>
   <tr><th>First account</th><th>Sign-out pending</th></tr>
@@ -528,14 +623,15 @@ src/
       [id].tsx            Product grid and category states
   components/
     CartRow.tsx
+    CatalogueRetry.tsx    Retry a failed catalogue read in place
     CategoryCard.tsx
-      FloatingCartBar.tsx
+    FloatingCartBar.tsx
     ProductCard.tsx
     QuantitySelector.tsx  Shared by catalogue cards and cart rows
   context/
     CartContext.tsx       Shared cart state, actions and useCart
   data/
-    loadCategories.ts     Shared category request and cleanup
+    loadCategories.ts     Shared category hook, retry and cleanup
     loadProfile.ts        Session check and server-confirmed account details
   types/
     cart.ts               CartItem with product and count

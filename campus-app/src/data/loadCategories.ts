@@ -1,12 +1,27 @@
+import { useEffect, useState } from 'react';
+
 import type { Category } from '@/types/category';
 import { supabase } from '../../utils/supabase';
 
-type Catalogue = { categories: Category[]; message: string };
+type Catalogue = { categories: Category[]; message: string; retryable?: boolean };
 
-export const loadingCatalogue: Catalogue = { categories: [], message: 'Loading categories…' };
+const loadingCatalogue: Catalogue = { categories: [], message: 'Loading categories…' };
 
-// Each tab starts one request on mount and returns this cleanup to useEffect.
-export function loadCategories(onResult: (catalogue: Catalogue) => void) {
+export function useCategories() {
+  const [catalogue, setCatalogue] = useState(loadingCatalogue);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => loadCategories(setCatalogue), [attempt]);
+
+  function retry() {
+    setCatalogue(loadingCatalogue);
+    setAttempt((value) => value + 1);
+  }
+
+  return { ...catalogue, retry: catalogue.retryable ? retry : undefined };
+}
+
+function loadCategories(onResult: (catalogue: Catalogue) => void) {
   let active = true;
 
   async function fetchCategories() {
@@ -36,7 +51,8 @@ export function loadCategories(onResult: (catalogue: Catalogue) => void) {
       if (active) {
         onResult({
           categories: [],
-          message: 'Could not load categories. Check your connection and reopen the app.',
+          message: 'Could not load categories. Check your connection and try again.',
+          retryable: true,
         });
       }
     }

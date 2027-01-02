@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import CatalogueRetry from '@/components/CatalogueRetry';
 import CategoryCard from '@/components/CategoryCard';
 import FloatingCartBar from '@/components/FloatingCartBar';
-import { loadCategories, loadingCatalogue } from '@/data/loadCategories';
+import { useCategories } from '@/data/loadCategories';
 import type { Category } from '@/types/category';
 
 export default function HomeScreen() {
@@ -13,10 +14,8 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const [campus, setCampus] = useState('New Campus');
   const [searchQuery, setSearchQuery] = useState('');
-  const [catalogue, setCatalogue] = useState(loadingCatalogue);
+  const catalogue = useCategories();
   const trimmedQuery = searchQuery.trim();
-
-  useEffect(() => loadCategories(setCatalogue), []);
 
   function openCategory(category: Category) {
     router.navigate({ pathname: '/category/[id]', params: { id: category.id } });
@@ -91,7 +90,10 @@ export default function HomeScreen() {
             that make your room feel like home.
           </Text>
           {catalogue.message ? (
-            <Text accessibilityLiveRegion="polite" style={styles.intro}>{catalogue.message}</Text>
+            <>
+              <Text accessibilityLiveRegion="polite" style={styles.intro}>{catalogue.message}</Text>
+              {catalogue.retry && <CatalogueRetry onPress={catalogue.retry} />}
+            </>
           ) : (
             <View style={styles.grid}>
               {catalogue.categories.map((category) => (

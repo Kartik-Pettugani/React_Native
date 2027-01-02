@@ -1,14 +1,12 @@
 ﻿import { Link } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { loadCategories, loadingCatalogue } from '@/data/loadCategories';
+import CatalogueRetry from '@/components/CatalogueRetry';
+import { useCategories } from '@/data/loadCategories';
 
 export default function ExploreScreen() {
-  const [catalogue, setCatalogue] = useState(loadingCatalogue);
-
-  useEffect(() => loadCategories(setCatalogue), []);
+  const catalogue = useCategories();
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -17,6 +15,7 @@ export default function ExploreScreen() {
         {catalogue.message ? (
           <Text accessibilityLiveRegion="polite" style={styles.message}>{catalogue.message}</Text>
         ) : null}
+        {catalogue.retry && <CatalogueRetry onPress={catalogue.retry} />}
         {catalogue.categories.map((category) => (
           <Link
             key={category.id}
