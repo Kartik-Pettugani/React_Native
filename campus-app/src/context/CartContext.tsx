@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, type PropsWithChildren } from 'react';
+import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 
 import type { CartItem } from '@/types/cart';
 import type { Product } from '@/types/product';
+import { supabase } from '../../utils/supabase';
 
 type CartContextValue = {
   cartItems: readonly CartItem[];
@@ -22,6 +23,22 @@ export function lineTotalPaise({ product, count }: CartItem) {
 
 export function CartProvider({ children }: PropsWithChildren) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    // Keep a guest's basket on sign-in, but never carry it between accounts.
+    let previousId: string | undefined;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const nextId = session?.user.id;
+      if (event === 'SIGNED_OUT' || (previousId && nextId && previousId !== nextId)) {
+        setCartItems([]);
+      }
+      previousId = nextId;
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
   const totalItems = cartItems.reduce((sum, item) => sum + item.count, 0);
   // Sum in paise so fractional rupees don't accumulate rounding errors.
   const totalPaise = cartItems.reduce((sum, item) => sum + lineTotalPaise(item), 0);

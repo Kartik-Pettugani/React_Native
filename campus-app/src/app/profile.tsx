@@ -1,30 +1,79 @@
-import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Redirect, useIsFocused, useNavigation, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { loadProfile, type ProfileResult } from '@/data/loadProfile';
+import { supabase } from '../../utils/supabase';
 
 const messages = {
   unconfigured: 'Accounts are unavailable. Check the Supabase configuration and restart the app.',
   invalid: 'Your session is no longer valid. Sign in again to view your profile.',
   unavailable: 'Could not reach the account service. Check your connection and try again.',
+  logoutError: 'Could not confirm sign-out. Check your connection and try again.',
 };
 
 export default function ProfileScreen() {
+  const focused = useIsFocused();
+  const [foreground, setForeground] = useState(Platform.OS === 'web' || AppState.currentState !== 'background');
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const listener = AppState.addEventListener('change', (state) => setForeground(state === 'active'));
+    return () => listener.remove();
+  }, []);
+
+  // Discard private details on blur. Returning always starts with a fresh check.
+  return focused && foreground ? <CurrentProfile /> : null;
+}
+
+function CurrentProfile() {
   const router = useRouter();
-  const [profile, setProfile] = useState<ProfileResult | null>(null);
+  const navigation = useNavigation();
+  const [profile, setProfile] = useState<ProfileResult | { status: 'logoutError' } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
+  const logoutPending = useRef(false);
+  const mounted = useRef(false);
 
   useEffect(() => {
     let active = true;
+    mounted.current = true;
+    const subscription = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        active = false;
+        // Local sign-out can fire this event before the server request finishes.
+        if (!logoutPending.current) setProfile({ status: 'guest' });
+      }
+    });
     void loadProfile().then((result) => {
       if (active) setProfile(result);
     });
     return () => {
       active = false;
+      mounted.current = false;
+      subscription?.data.subscription.unsubscribe();
     };
   }, [attempt]);
+
+  async function logout() {
+    if (!supabase || logoutPending.current) return;
+    logoutPending.current = true;
+    setSigningOut(true);
+    setProfile(null);
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      if (mounted.current && navigation.isFocused()) router.replace('/signup');
+    } catch {
+      if (mounted.current) {
+        setProfile({ status: 'logoutError' });
+        setSigningOut(false);
+      }
+    } finally {
+      logoutPending.current = false;
+    }
+  }
 
   function retry() {
     setProfile(null);
@@ -34,12 +83,17 @@ export default function ProfileScreen() {
   if (profile?.status === 'guest') return <Redirect href="/signup" />;
 
   const needsSignIn = profile?.status === 'invalid';
-  const canRetry = profile?.status === 'unavailable';
+  const canRetry = profile?.status === 'unavailable' || profile?.status === 'logoutError';
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        {!profile ? (
+        {signingOut ? (
+          <Pressable disabled accessibilityRole="button" accessibilityState={{ disabled: true, busy: true }}
+            style={styles.logout}>
+            <Text accessibilityLiveRegion="polite" style={styles.logoutLabel}>Signing out…</Text>
+          </Pressable>
+        ) : !profile ? (
           <View style={styles.loading}>
             <ActivityIndicator color="#183E32" />
             <Text accessibilityLiveRegion="polite" style={styles.message}>Checking your account…</Text>
@@ -80,6 +134,14 @@ export default function ProfileScreen() {
                 {needsSignIn ? 'Sign in' : canRetry ? 'Retry' : 'Back to Home'}
               </Text>
             </Pressable>
+            {profile.status === 'ready' && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={logout}
+                style={({ pressed }) => [styles.logout, pressed && styles.logoutPressed]}>
+                <Text style={styles.logoutLabel}>Sign out</Text>
+              </Pressable>
+            )}
           </>
         )}
       </ScrollView>
@@ -135,4 +197,14 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: '#315C48' },
   buttonLabel: { color: '#FFFCF2', fontSize: 17, fontWeight: '700' },
+  logout: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#983F30',
+  },
+  logoutPressed: { backgroundColor: '#F8E7DF' },
+  logoutLabel: { color: '#983F30', fontSize: 16, fontWeight: '600' },
 });

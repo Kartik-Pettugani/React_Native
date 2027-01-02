@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-function createCatalogueClient() {
+import { sessionOptions } from './sessionOptions';
+
+function createCampusStoreClient() {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.EXPO_PUBLIC_SUPABASE_KEY?.trim();
 
@@ -8,7 +10,7 @@ function createCatalogueClient() {
 
   try {
     return createClient(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      auth: { ...sessionOptions, detectSessionInUrl: false },
     });
   } catch {
     // An invalid project URL must not prevent the app from opening.
@@ -16,4 +18,4 @@ function createCatalogueClient() {
   }
 }
 
-export const supabase = createCatalogueClient();
+export const supabase = createCampusStoreClient();

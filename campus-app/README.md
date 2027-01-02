@@ -2,6 +2,46 @@
 
 CampusStore is an Expo and React Native shopping app. Home, Explore and product details read from the Supabase catalogue. Tap ADD to select a product, then use − and + to adjust its count. Tap **View Cart** on Home or a category screen to review and edit the basket. The cart stays in memory for the current session.
 
+## Assignment 19 · Session persistence and logout
+
+[Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 19 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-19) · [45-second logout demo](docs/demos/assignment-19.mp4) · [Setup](#setup)
+
+On Android and iOS, the [Supabase client](utils/supabase.ts) uses [AsyncStorage](utils/sessionOptions.native.ts) with `persistSession` and `autoRefreshToken` enabled. The [root layout](src/app/_layout.tsx) starts refresh while the app is active, stops it when inactive or in the background, and removes the listener on cleanup. [Web](utils/sessionOptions.ts) keeps the session in memory, so a page reload requires signing in again.
+
+**The session and basket have different lifetimes.** A valid native session survives a restart. The [basket](src/context/CartContext.tsx) lives in memory and starts empty after a restart. Signing in keeps a guest's selections. Signing out or switching accounts clears them. Only the SDK manages session storage. The app saves no separate passwords, tokens or login flags. AsyncStorage is a classroom solution and does not provide the full safeguards needed for production.
+
+Open **Account** on Home to view [Profile](src/app/profile.tsx). On each visit and return from the background, the app checks the session and verifies the user before displaying the profile. **Sign out** calls `signOut({ scope: 'local' })` for this device, hides private details and disables repeat taps. Success replaces Profile with `/signup`. If the request fails, **Retry** checks the session again.
+
+### A19 acceptance results
+
+The browser tests, screenshots and demo used the Expo web app with the Supabase SDK, simulated HTTP responses and fictional accounts. The restart and lifecycle checks used test adapters. Physical device verification remains open.
+
+| Check | Observed result |
+| --- | --- |
+| Restart with a valid session, then restart after logout | With a shared in-memory storage adapter, a new SDK client restored and verified the first account without another sign-in. After sign-out a third client opened as a guest. A full web reload also returned to guest mode. |
+| Background, resume and unmount | Simulated Android and iOS state changes stopped and restarted refresh. Cleanup removed the listener and stopped refresh. Web registered no native listener. |
+| Add Oat Cookies as a guest, sign in, then tap Sign out five times | The first account kept the guest item. Only one local logout request ran. The disabled button appeared while waiting, then the account form opened. |
+| Use Back and open `/profile` after logout | Back showed the catalogue with an empty basket. The direct link opened the account form without showing the previous profile. |
+| Sign in with a second account | Only the second identity appeared. Oat Cookies showed **ADD**. |
+| Return HTTP 500 during logout | The screen showed an error and hid the identity. Retry found the SDK had removed the session and opened the form. Guest browsing remained available. |
+
+**Android check still to run.** In Expo Go, sign in with a development account, add an item, fully close Expo Go and reopen the same project online. Open Account and verify the same identity and an empty basket. Add an item again, sign out, try Back and a direct Profile link, then sign in with a second account. Verify only the second identity appears and the basket is empty.
+
+<table>
+  <tr><th>First account</th><th>Sign-out pending</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/assignment-19/first.png" alt="First test account with Sign out available" width="230"></td>
+    <td><img src="docs/screenshots/assignment-19/busy.png" alt="Disabled Signing out button with profile details hidden" width="230"></td>
+  </tr>
+  <tr><th>Second account</th><th>Sign-out error</th></tr>
+  <tr>
+    <td><img src="docs/screenshots/assignment-19/second.png" alt="Second test account after switching users" width="230"></td>
+    <td><img src="docs/screenshots/assignment-19/failure.png" alt="Sign-out error with Retry on a narrow screen" width="230"></td>
+  </tr>
+</table>
+
+**AI assistance.** The prompt was “now complete A19”. Testing showed the SDK can emit `SIGNED_OUT` before the server responds. The basket clears on that event, while the profile waits for the request result so it can report a failure.
+
 ## Assignment 18 · Protected profile
 
 [Repository](https://github.com/Kartik-Pettugani/React_Native) · [Assignment 18 tag](https://github.com/Kartik-Pettugani/React_Native/tree/assignment-18) · [Profile demo](docs/demos/assignment-18.mp4) · [Setup](#setup)
@@ -450,7 +490,7 @@ Use Expo Go compatible with Expo SDK 58. Connect the phone and computer to the s
 
 ## Navigation flow
 
-The Home account button opens `/profile` on the root Stack. Guests are redirected to `/signup`. A successful session replaces the form with `/profile`. Back returns to Home with the current basket. Guest browsing and cart controls remain available without completing the form.
+The Home account button opens `/profile` on the root Stack. Guests are redirected to `/signup`. A successful session replaces the form with `/profile`. Back returns to Home with the current basket. Sign out clears the basket and replaces Profile with `/signup`. Guest browsing and cart controls remain available without completing the form.
 
 Home and Explore are tabs. Home has the New Campus / Old Campus selector, a controlled search field, and a category grid. The preview displays the trimmed query and leaves the category grid visible. Explore provides a directory of the same categories.
 
@@ -505,6 +545,8 @@ src/
     accountValidation.ts  Required fields, email format and password checks
     cartFormatting.ts     Rupee prices and item counts
 utils/
+  sessionOptions.native.ts  Native AsyncStorage and token refresh settings
+  sessionOptions.ts         In-memory web session settings
   supabase.ts             Shared catalogue and Auth client
 .env.example              Blank Expo configuration
 .gitignore
